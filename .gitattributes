@@ -1,0 +1,5 @@
+*.html -text
+*.zip -text
+*.glb -text
+*.png -text
+*.md text eol=lf
