@@ -1,0 +1,22 @@
+name: Extract campus GLB
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/extract-campus.yml']
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish the standalone model
+        run: |
+          test ! -e SDUT-Campus.glb
+          unzip -p '稷下漫步-模型分享版.zip' SDUT-Campus.glb > SDUT-Campus.glb
+          test "$(git hash-object SDUT-Campus.glb)" = 0f7aa5ad6d11434ff428fb90bb26e4b90c18371f
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SDUT-Campus.glb
+          git commit -m '发布独立 SDUT-Campus.glb'
+          git push origin HEAD:main
