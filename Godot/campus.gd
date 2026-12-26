@@ -1,4 +1,5 @@
 extends Node3D
+var lakeside=preload("res://lakeside.gd").new()
 var grove=preload("res://grove.gd").new()
 var finishes=[]
 var lamp_points=[]
@@ -557,7 +558,7 @@ func sports():
 		box(462,0.14,z,16,0.02,0.17,WALL)
 	for j in range(98):
 		var a=TAU*j/98
-		if abs(493+cos(a)*171-506)<8: continue
+		if abs(493+cos(a)*171-506)<8 or absf(-560+sin(a)*121+557)<5: continue
 		tree(493+cos(a)*171,-560+sin(a)*121,randf_range(6,11))
 	for v in [[500,-556,115,79],[555,-511,58,59],[580,-588,52,44],[398,-570,77,34],[318,-588,57,16]]:
 		water_zones.append(v)
@@ -620,6 +621,7 @@ func campus():
 	scenic_details()
 	district_upgrade()
 	east_blocks()
+	lakeside.build(self)
 	flush()
 	grove.bake(self)
 	festival.index.clear()
@@ -741,6 +743,7 @@ func _input(e):
 		pitch=clamp(pitch+e.relative.y*(.00084 if festival.scoped else .003),-1.36 if first_person else -1.22,1.42 if first_person else 1.25)
 
 func wet(p):
+	if lakeside.dry(Vector2(p.x,p.z)):return false
 	if absf(p.x-403.)<2.77 and absf(p.z+570.)<62.:return false
 	if absf(p.x-710.)<2.2 and absf(p.z+80.)<24.:return false
 	if abs(p.x)>7.45 and Vector2(p.x/96.5,(p.z+95)/58).length()<1 and Vector2(p.x/46,(p.z+80)/37).length()>1: return true
@@ -3694,7 +3697,7 @@ func district_upgrade():
 		var a=j*TAU/110.
 		var x=500+cos(a)*126.
 		var z=-556+sin(a)*89.
-		if wet(Vector3(x,0,z)) or absf(x-403.)<7 or absf(x-506.)<8 or z> -464:continue
+		if (x>608 and absf(z+557)<7) or wet(Vector3(x,0,z)) or absf(x-403.)<7 or absf(x-506.)<8 or z> -464:continue
 		grove.plant(x,z,randf_range(7.,14.),[1,2,5,6].pick_random())
 		for q in 3:
 			oval(x+randf_range(-3.,3.),.72,z+randf_range(-3.,3.),3.4,randf_range(1.4,3.3),3.1,["335e42","57713a","55633e"].pick_random(),2)

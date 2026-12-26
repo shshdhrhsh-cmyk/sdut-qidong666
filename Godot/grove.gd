@@ -139,14 +139,14 @@ func create_tree(kind,faraway):
 	return m
 
 var owner_game
-func plant(x,z,h,kind):
+func plant(x,z,h,kind,base_y=0.):
 	var key=Vector3i(floori(x/106),floori(z/106),kind)
 	if not flora.has(key): flora[key]=[]
-	var transform=Transform3D(Basis(Vector3.UP,fmod(abs(x+z),6.28)).scaled(Vector3.ONE*h),Vector3(x,0,z))
+	var transform=Transform3D(Basis(Vector3.UP,fmod(abs(x+z),6.28)).scaled(Vector3.ONE*h),Vector3(x,base_y,z))
 	flora[key].append(transform)
 	var f=owner_game.festival
 	var auto=f.current==null
-	if auto:f.begin(Vector3(x,3,z),"tree")
+	if auto:f.begin(Vector3(x,base_y+3,z),"tree")
 	f.index[transform]=f.current
 	if auto:f.current=null
 
