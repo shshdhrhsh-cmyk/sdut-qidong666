@@ -1,0 +1,32 @@
+extends SceneTree
+# Usage: godot --path Godot -s ../tools/capture.gd -- /absolute/output/path
+const VIEWS = {
+	"library": [Vector3(34, 21, 107), Vector3(0, 12, -9)],
+	"gate": [Vector3(717, 5.5, 362), Vector3(710, 9, 310)],
+	"lake": [Vector3(432, 38, -504), Vector3(469, 2, -586)],
+	"hall": [Vector3(741, 21, 140), Vector3(710, 14, 38)],
+	"gardens": [Vector3(-31, 33, -588), Vector3(0, 3, -707)]
+}
+
+func _initialize():
+	shoot.call_deferred()
+
+func shoot():
+	var out = OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(out)
+	var stage = load("res://campus.tscn").instantiate()
+	stage.test = "capture"
+	root.add_child(stage)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out + "/spawn.png")
+	stage.process_mode = Node.PROCESS_MODE_DISABLED
+	stage.ui.hide()
+	stage.player.hide()
+	for key in VIEWS:
+		stage.cam.position = VIEWS[key][0]
+		stage.cam.look_at(VIEWS[key][1])
+		for i in 2:
+			await RenderingServer.frame_post_draw
+		print(key, " ", root.get_texture().get_image().save_png(out + "/" + key + ".png"))
+	quit()

@@ -302,22 +302,44 @@ func library():
 				box(sn*127,28.7,cs*127-146,0.8,4,0.8,WALL,a)
 			box(sn*127,30.8,cs*127-146,5.7,0.6,5,WALL,a)
 			box(sn*127,31.18,cs*127-146,5.9,0.18,5.2,"4a535c",a)
+			# North terraces have their own sills, recessed glazing and stone piers.
+			for level in 5:
+				var r=104.4 if level<3 else 108.6
+				box(sn*r,1.1+level*4.24,cs*r-146,5.35,.78,.8,WALL,a)
+			for r in [104.5,108.7,115.5]:
+				var height=14 if r<106 else (21 if r<110 else 26)
+				box(sn*r,height*.5,cs*r-146,.53,height,1.1,STONE,a)
 			if i in [10,11,12]:
-				box(sn*147,17,cs*147-146,6.3,20,2.4,DARK,a)
-				box(sn*147,27,cs*147-146,6.4,0.7,3.2,WALL,a)
+				# Projecting glass bays, framed on three sides.
+				box(sn*147,18.2,cs*147-146,6.3,18.8,2.4,"245465",a)
+				box(sn*147,27.8,cs*147-146,6.4,.7,3.2,WALL,a)
+				box(sn*147,8.7,cs*147-146,6.4,.62,3.2,WALL,a)
+				for y in [12.6,16.4,20.2,24.0]:
+					box(sn*148.27,y,cs*148.27-146,6.24,.16,.16,"5c646d",a)
+				box(sn*148.27,18.2,cs*148.27-146,.16,18.8,.18,"5c646d",a)
+				if i!=11:
+					var b=a+side*sign(i-11)*.0205
+					box(sin(b)*147,18.2,cos(b)*147-146,.78,19.6,3.55,WALL,b)
+			if i==21:
+				# Solid end wall across the stepped floor slabs.
+				var end=a+side*.021
+				for span in [[131,31,27],[112,8,21],[106,5,14]]:
+					box(sin(end)*span[0],span[2]*.5,cos(end)*span[0]-146,1.1,span[2],span[1],WALL,end)
 		box(13*side,13,-15,2,26,29,WALL,0,true)
 	box(0,10,-14,25,20,21,"245465",0,true)
 	for i in range(-11,12,2): box(i,10,-3.42,0.09,20,0.12,DARK)
 	for i in range(4,21,4): box(0,i,-3.4,25,0.14,0.15,DARK)
 	box(0,30.8,-19,28,0.6,5,WALL)
 	box(0,31.2,-19,28.4,0.22,5.4,"4a535c")
-	# Central glazed skylight atrium over main reading hall (seated flush with curved crown)
-	box(0,26.8,-26,24.5,2.2,14,"4a535c")
-	box(0,28.1,-26,21.5,0.4,11.5,GLASS)
-	for j in range(-8,9,4): box(j,28.32,-26,0.24,0.3,11.7,"5c646d")
-	box(0,24.88,-18.7,27.3,10.78,2.9,GLASS)
-	for j in range(-12,13,2):box(j,24.88,-17.12,.14,10.78,.34,STONE)
-	for y in [20.2,24.,27.4,30.35]:box(0,y,-17.04,27.6,.26,.42,WALL)
+	# Keep the crown open to the sky. The glazed atrium ends below the bridge.
+	box(0,20.25,-15,24,.65,22,WALL)
+	box(0,20.66,-15,20,.24,15,GLASS)
+	for side in [-1,1]:
+		box(10*side,25.48,-19,1.28,10.25,4.1,WALL)
+		box(10*side,30.11,-19,3.2,.86,4.6,STONE)
+		for y in [6,11,16]:
+			box(11.7*side,y,-3,.55,1.,1.8,STONE)
+	box(0,30.32,-19,27.5,.46,4.4,STONE)
 	box(0,5,-2,20,0.55,6,WALL)
 	box(0,5.32,-2,20.3,0.16,6.2,"4a535c")
 	for i in range(-8,9,2): box(i,2.4,-2.8,0.12,4.8,0.3,WALL)
@@ -400,15 +422,14 @@ func library():
 	block(0,8,-764,130,16,70)
 	for i in 64:
 		var a=i*TAU/64
-		box(sin(a)*77,8,-764+cos(a)*45,1.7,16,2,WALL,a)
+		if cos(a)<.78:box(sin(a)*77,8,-764+cos(a)*45,1.32,16,2,WALL,a)
 	oval(0,16,-764,159,1.6,94,WALL)
 	oval(0,16.9,-764,161,0.35,96,"4a535c")
-	sign3("大学生艺术中心",0,10,-718,2.1)
 
 func south():
 	var x=710
-	var pink="b77865"
-	var hstone="ded2be"
+	var pink="ca9180"
+	var hstone="c38f86"
 	box(x,0.03,200,34,0.07,332,ROAD)
 	box(x,0.056,195,8.6,0.04,197,WALK)
 	box(x,0.04,88,172,0.08,92,WALK)
@@ -439,16 +460,33 @@ func south():
 		for j in range(5):
 			oval(x+s*6,0.54,301+4*j,0.34,1.04,0.34,"343b43",3)
 			oval(x+s*6,0.8,301+4*j,0.35,0.2,0.35,GOLD,3)
-	box(x,15.4,310,48,3.4,4.6,pink)
-	for y in [13.8,17.2]: box(x,y,310,48,0.37,5,"774338")
-	sign3("山   东   理   工   大   学",x,15.5,312.45,2.25,GOLD)
-	# Hongyuan Building grand central atrium (closed with recessed curtain wall — no hollow hole!)
-	box(x,20,26,22,26,34,hstone,0,true)
-	box(x,19.5,43.2,19.5,24.5,0.5,GLASS)
+	# A shallow concave lintel towards the south, its outer ends resting on the piers.
+	for i in range(-11,12):
+		var u=i*2.
+		var arc=308.55+u*u*.0046
+		var angle=-atan(.0092*u)
+		box(x+u,15.4,arc,2.09,3.4,4.65,"ce9a85",angle)
+		for y in [13.72,17.12]:
+			box(x+u,y,arc,2.12,.36,5.14,"975949",angle)
+		for y in [14.06,16.79]:
+			box(x+u,y,arc,2.1,.16,4.92,"dfb598",angle)
+		box(x+u,15.4,arc+2.34,.038,2.6,.055,"975949",angle)
+	for i in 6:
+		var u=(i-2.5)*5.2
+		sign3("山东理工大学"[i],x+u,15.4,311.03+u*u*.0046,2.06,GOLD).rotation.y=-atan(.0092*u)
+	for side in [-1,1]:
+		var tx=x+side*22.67
+		box(tx,7.12,310,.3,11,5.8,GLASS)
+		for y in range(2,13,2):box(tx, y,310,.53,.15,6.,DARK)
+		box(x+26*side,7.23,313.91,3.3,10.45,.24,"ce9a85")
+		for y in range(3,13,2):box(x+26*side,y,314.04,3.31,.056,.06,"975949")
+	# Recessed entrance, stone portal and roof loggia above Hongyuan's central bay.
+	box(x,20,22,22,26,26,hstone,0,true)
+	box(x,19.5,35.32,19.5,24.5,0.5,GLASS)
 	for j in range(-8,9,2):
-		box(x+j,19.5,43.5,0.22,24.6,0.32,"5c646d")
+		box(x+j,19.5,35.65,0.22,24.6,0.32,"5c646d")
 	for y in [9,13,17,21,25,29]:
-		box(x,y,43.55,19.8,0.28,0.4,STONE)
+		box(x,y,35.7,19.8,0.28,0.4,STONE)
 	# Upper stepped administrative crown with dark slate hipped roof feel
 	box(x,36,26,52,6.2,29,hstone,0,true)
 	box(x,36,40.6,44,4.1,0.45,GLASS)
@@ -456,6 +494,17 @@ func south():
 	box(x,40.25,26,56,0.9,33,"4a535c")
 	box(x,41.1,26,46,0.85,24,"5c646d")
 	box(x,41.9,26,36,0.7,16,"4a535c")
+	for i in range(-8,9):
+		box(x+2.5*i,36,41.04,.55,4.55,1.02,hstone)
+		if i%2==0:box(x+2.*i,43.48,33,.6,2.58,.7,hstone)
+	box(x,44.88,26,36,.46,16,hstone)
+	for side in [-1,1]:
+		box(x+side*9.61,18.91,46.59,1.96,28.4,1.6,"d6b598")
+		box(x+side*9.61,18.9,46.19,1.72,28.3,2.8,hstone)
+		for y in range(6,32,3):
+			box(x+side*9.61,y,47.61,1.74,.06,.07,"975949")
+	box(x,32.51,46.23,21.23,1.46,2.96,hstone)
+	box(x,32.51,40.52,18,1.46,9.06,STONE)
 	
 	oval(x,1.6,143,17,4.3,5,"54545a",2)
 	block(x,1.6,143,15,3,4)
@@ -1750,12 +1799,21 @@ func academic_detail():
 		for j in range(6):
 			tree(370+s*(17+j*5),-93,randf_range(7,10))
 			oval(370+s*(17+j*5),.39,-92,5.1,1.12,1.21,"619046",2)
-	# Art centre: layered radial facade, standing-seam ribbed dome roof, glowing clerestory ring & copper entry court
-	for i in 43:
-		var a=lerpf(-1.46,1.46,i/42.)
-		box(sin(a)*79,8,-764+cos(a)*47,.95,16,3.0,"a66245",a)
-		for y in [4.2,8.4,12.6,16.75]:
-			box(sin(a)*78,y,-764+cos(a)*46,6.08,.45,3.2,CREAM,a)
+	# The central ribbon of blue glass spans between two white colonnades.
+	for i in range(-26,27):
+		var a=i*.055
+		var normal=atan2(46*sin(a),78*cos(a))
+		var pitch=Vector2(78*cos(a),46*sin(a)).length()*.055
+		var x=sin(a)*78
+		var z=-764+cos(a)*46
+		box(x,9.,z,pitch+.14,6.9,1.2,"245465",normal)
+		for y in [5.68,12.42,16.25]:
+			box(x,y,z,pitch+.18,.44,2.3,CREAM,normal)
+		if abs(i)>12 or i%3==0:
+			var h=16 if abs(i)>12 else 3.55
+			box(x,16.-h*.5,z,.76,h,2.4,WALL,normal)
+		else:
+			box(x,9.,z,.1,6.38,1.5,"345467",normal)
 	for i in 24:
 		var a=i*TAU/24.
 		box(sin(a)*63,17.2,-764+cos(a)*38,.55,0.9,22,"5c646d",a)
@@ -1770,8 +1828,8 @@ func academic_detail():
 	box(0,5.7,-717,36,.61,10,CREAM)
 	box(0,6.08,-717,36.6,.18,10.4,"4a535c")
 	for x in [-16,-12,12,16]: oval(x,2.74,-713,.56,5.48,.56,STONE)
-	box(0,9.8,-715.31,32,4.3,.46,"8c4932")
-	letters("大学生艺术中心",0,9.83,-715,2.39,"ffebad")
+	box(0,9.8,-717.22,32,4.3,.55,"245465")
+	letters("大学生艺术中心",0,9.83,-716.84,2.39,"ffebad")
 	for i in range(-4,5): box(i*2,2.79,-716,.25,5.56,2,CREAM)
 	block(0,8,-721,61,16,8)
 	# Shading fins and a projecting screen at the library
@@ -1802,7 +1860,7 @@ func academic_detail():
 			var xx=710+side*(12+5*a)
 			box(xx,13.3,42.74,.39,24,.92,"d7a989")
 		for y in [7,11,15,19,23,27,31]:
-			box(710, y,45.43,18,.14,.28,STONE)
+			box(710+side*9.6,y,41.2,.42,.19,9.85,STONE)
 		for i in range(18):
 			oval(710+side*21,.38,151+i*8,2.06,.9,4.44,"507441",2)
 
