@@ -80,8 +80,11 @@ func run():
 	var island = [Vector2(658,-557)] + game.lakeside.BRIDGE + [game.lakeside.ISLAND]
 	await traverse(island)
 	check(game.player.position.y>1.45,"Island floor")
+	check(game.district()=="稷下湖 · 湖心岛","Island location")
 	island.reverse()
 	await traverse(island)
+	await traverse([Vector2(403,-515),Vector2(403,-622)])
+	await traverse([Vector2(710,-105),Vector2(710,-54)])
 	await traverse([Vector2(710,348),Vector2(710,172)])
 	await traverse([Vector2(4,31),Vector2(4,-.8)])
 	await traverse(game.WALK_POINTS)

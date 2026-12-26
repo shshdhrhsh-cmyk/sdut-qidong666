@@ -409,17 +409,7 @@ func library():
 			building(74*s,z,89,23,5)
 			building(109*s,z-24,19,25,5)
 			box(74*s,0.03,z+19,133,0.055,9,WALK)
-		# 7号实验教学综合楼: modern 11-floor glass & grey stone experimental complex
-		building(77*s,-360,98,31,11,"d9dbd4")
-		building(34*s,-360,16,35,12,"c1bcb2")
-		box(34*s,23,-342,9.2,41.5,1.2,GLASS)
-		for j in range(-3,4,2):
-			box(34*s+j,23,-341.35,0.28,41.6,0.35,"4a535c")
-		for y in range(4,42,4):
-			box(34*s,y,-341.3,9.6,0.26,0.4,"5c646d")
-		box(34*s,44.7,-360,17.2,0.55,36.2,"4a535c")
-		building(85*s,-323,83,23,4,"d9dbd4")
-		box(78*s,0.06,-301,144,0.06,12,WALK)
+		lab_complex(s)
 	oval(0,0.045,-665,136,0.1,112,WALK)
 	oval(0,0.06,-665,138,0.06,114,STONE)
 	oval(0,0.08,-665,80,0.14,71,"75a45e")
@@ -892,6 +882,8 @@ func district():
 		var col=0 if pos.x< -415 else (1 if pos.x< -325 else 2)
 		var row=0 if pos.y< -969 else (1 if pos.y< -905 else 2)
 		return str(22-row*3-col)+" 号公寓"
+	if pos.distance_to(lakeside.ISLAND)<18:return "稷下湖 · 湖心岛"
+	if lakeside.dry(pos):return "稷下湖 · 曲桥"
 	if pos.distance_to(Vector2(508,-498))<76 or pos.distance_to(Vector2(435,-432))<28:return "稷下湖 · 湖畔长廊"
 	if pos.distance_to(Vector2(0,-665))<55: return "大学生艺术广场"
 	if abs(pos.y+410)<16: return "青年路"
@@ -1795,7 +1787,7 @@ func wing_trim(x,z,f,side):
 func academic_detail():
 	for s in [-1,1]:
 		wing_trim(74*s,-263.32,5,1)
-		wing_trim(74*s,-310.98,4,1)
+		wing_trim(85*s,-310.98,5,1)
 		for i in range(5):
 			for j in range(6):
 				var xx=99.31*s
@@ -1813,8 +1805,6 @@ func academic_detail():
 				box(xx+j-.61,1.19,zz+side*1.48,.058,.76,.13,GOLD)
 			box(xx,3.84,zz+side*1.39,10.6,.17,.27,STONE)
 			for q in range(5): box(xx,4.344,zz+side*(1.4+q*.74),17.6,.078,.081,INK)
-		for zz in [-333,-355]:
-			for i in range(10): box(121*s,1.64+i*3.69,zz,.52,2.2,12,GLASS)
 		bin_pair(88*s,-250)
 		leaf_strip(s*76,-245,49,6.7,287)
 		leaf_strip(370+s*22,-74,23,9,180)
@@ -3868,7 +3858,7 @@ func walk_link(x,z,u,v,w=6.,c=WALK):
 func west_blocks():
 	for side in [-1,1]:
 		var x=-359+side*73
-		hall(("24" if side<0 else "23")+" 号学生公寓",x,-550,111,34,7,"d7c6a9")
+		residence_court(x,side<0)
 		hall(("26" if side<0 else "25")+" 号学生公寓",x,-466,111,28,7,"e7ddcd")
 		building(x+side*47,-486,16,12,5)
 		for j in 8:tree(x-49+j*14,-436,8)
@@ -4209,3 +4199,133 @@ func public_spaces():
 			if z> -64. or absf(z+112.)<12.:continue
 			oval(x,.46,z,5.4,1.12,5.2,"476636",2)
 			oval(x,.94,z,2.5,.43,2.2,["b6464d","f4dcb8","e4aa53"][i%3],2)
+
+
+# Published massing of the paired 6/7 laboratories. Keep the ground between
+# the north and south teaching bars open beneath the glazed links.
+func lab_complex(s):
+	var north=77*s
+	var south_x=85*s
+	var number="6" if s>0 else "7"
+	var title=number+" 号实验教学综合楼"
+	building(north,-360,92,16,11,"d9dbd4")
+	building(south_x,-320,83,17,5,"d9dbd4")
+	var accent="dfad42"
+	var frame="69727c"
+	# Lift core, recessed vertical glass, and a small sixth floor on the south.
+	box(35*s,22.2,-360,13,44.4,18,frame,0,true)
+	box(35*s,44.6,-360,14,.55,19,WALL)
+	box(35*s,22.1,-350.84,8.2,42.1,.5,GLASS)
+	for j in range(-3,4,2):
+		box(35*s+j,22.1,-350.52,.2,42.25,.22,"4a535c")
+	for y in range(4,44,4):
+		box(35*s,y,-350.5,8.7,.26,.4,STONE)
+	box(35*s,22.1,-369.18,9,42.2,.47,GLASS)
+	box(30*s,22.2,-350.7,.42,44.5,.86,accent)
+	box(65*s,20.3,-320,20,3.7,16,"d9dbd4")
+	box(65*s,20.4,-311.91,18,2.1,.2,GLASS)
+	box(65*s,22.21,-320,21,.43,17,frame)
+	# Deep grey reveals and yellow lines on the upper floors.
+	for side in [-1,1]:
+		for row in [[north,-360,8,40.7,92],[south_x,-320,8.5,18.5,83]]:
+			var front=row[1]+side*(row[2]+.73)
+			for y in [4.06,row[3]-.34]:
+				box(row[0],y,front,row[4]+.15,.68,1.27,frame)
+				box(row[0],y+.4,front+side*.63,row[4]+.16,.17,.21,accent)
+			for end in [-1,1]:
+				box(row[0]+end*(row[4]*.5-.64),row[3]*.5,front,1.42,row[3],1.35,frame)
+		for j in range(3):
+			var z=-351.+j*8.5
+			grove.plant(80*s+side*9,z+3,6.8+j*.7,1+j)
+	# Links span the courtyard at the second and fourth floors.
+	for x in [50*s,115*s]:
+		for y in [5.7,13.1]:
+			box(x,y,-340,5.8,3.21,23.65,GLASS,0,true)
+			for dy in [-1.58,1.58]:
+				box(x,y+dy,-340,6.32,.31,23.88,WALL)
+			for side in [-1,1]:
+				for k in range(-10,11,2):
+					box(x+side*2.93,y,-340+k,.18,3.21,.13,frame)
+	box(85*s,7.1,-310.33,18.8,14.,1.8,GLASS)
+	box(85*s,5.12,-308.7,20.,.46,5.4,frame)
+	box(85*s,5.41,-306.05,20.,.19,.18,accent)
+	for dx in [-9.,9.]:box(85*s+dx,7.3,-309.4,1.2,14.6,1.5,WALL,0,true)
+	box(85*s,9.32,-309.31,16.,2.59,.36,frame)
+	sign3(title,85*s,9.32,-309.05,1.19,GOLD)
+	sign3(number,35*s,35.6,-350.15,4.55,CREAM)
+	campus_names.append([Vector2(85*s,-309),title,39.])
+	box(78*s,.06,-301,144,.06,12,WALK)
+	box(82*s,.053,-340,125,.074,6.,WALK)
+	box(82*s,.052,-383,125,.072,6.,WALK)
+	for dx in [25.,137.]:
+		box(s*dx,.051,-343,5,.069,86.,WALK)
+	for j in range(12):
+		var x=s*(37+j*8.)
+		if absf(x-south_x)<13.:continue
+		oval(x,.52,-308.7,7.7,1.12,2.7,"476636",2)
+
+# 23/24: 11 storeys of light rendered walls with red brick bays. A narrow
+# double-loaded slab and a perimeter block with covered atrium respectively.
+func residence_court(x,atrium):
+	var title="24 号学生公寓" if atrium else "23 号学生公寓"
+	var width=87. if atrium else 100.
+	var depth=32. if atrium else 20.
+	var floor_h=3.3
+	var h=11*floor_h
+	var wall="e7ddcd"
+	var brick="a65542"
+	var front=-550.+depth*.5
+	if atrium:
+		for side in [-1,1]:
+			box(x,h*.5,-550+side*11.5,width,h,9,wall,0,true)
+			box(x+side*37,h*.5,-550,13,h,14,wall,0,true)
+			for i in 11:
+				box(x,floor_h*i+1.55,-550+side*6.99,61,2.07,.16,GLASS)
+				box(x,1.+floor_h*i,-550+side*6.55,61,.23,.87,WALL)
+			box(x,h+.1,-550+side*11.5,width+.4,.27,9.3,"5c646d")
+			box(x+side*37,h+.1,-550,13.35,.28,14.18,"5c646d")
+		box(x,h+.56,-550,61.7,.88,14.21,GLASS)
+		for j in range(-30,31,3):
+			box(x+j,h+1.06,-550,.24,.24,14.46,wall)
+		for j in [-7,0,7]:box(x,h+1.08,-550+j,61.7,.24,.26,wall)
+	else:
+		box(x,h*.5,-550,width,h,depth,wall,0,true)
+		box(x,h+.14,-550,width+.22,.34,depth+.18,"5c646d")
+	for side in [-1,1]:
+		var z=-550+side*depth*.5
+		var end=x+side*width*.5
+		box(x,h+.59,z,width+.4,.85,.55,wall)
+		box(end,h+.59,-550,.55,.85,depth+.35,wall)
+		box(x,h+.98,z,width+.6,.24,.7,STONE)
+		box(x,h*.5,z+side*.12,width-2.,h-.55,.29,GLASS)
+		box(end+side*.125,h*.5,-550, .31,h,depth*.66,brick)
+		for j in 11:
+			var y=floor_h*j
+			box(x,y+.48,z+side*.26,width,.98,.58,wall)
+			box(x,y+1.02,z+side*.38,width,.15,.81,STONE)
+			for dz in [-3.,3.]:
+				box(end+side*.32,y+2.,-550+dz,.27,1.96,2.5,GLASS)
+		var bays=22 if atrium else 25
+		for j in bays+1:
+			var xx=x+width*(float(j)/bays-.5)
+			box(xx,h*.5,z+side*.29,.81,h,.81,wall)
+			if j%4==1 and absf(xx-x)>7:
+				box(xx,h*.5,z+side*.59,1.83,h,.62,brick)
+		for dx in [-1.,1.]:
+			var xx=x+dx*(width*.5-7.)
+			box(xx,18.6,z+side*.68,6.92,37.2,1.6,brick)
+			box(xx,18.8,z+side*1.52,3.4,34.4,.21,GLASS)
+			for j in range(1,11):box(xx,j*floor_h,z+side*1.68,3.7,.36,.43,wall)
+			box(xx,37.33,-550+side*(depth*.5-2.1),7.67,.33,7.96,STONE)
+		box(x+side*(width*.5-7),37.,-550+side*(depth*.5-2.6),6.92,1.75,6.55,brick)
+		box(x+side*6,3.63,front+1.,1.75,7.26,2.4,brick,0,true)
+		box(x+side*28,.48,front+4.,34,.92,2.67,"557745")
+		for j in 7:
+			grove.plant(x+side*(10+j*5.8),front+9.3,8.3+sin(j),[0,2,5][j%3])
+		walk_link(x+side*(width*.5+5),-575,x+side*(width*.5+5),-502,5)
+	box(x,4.34,front+1.88,16.6,.52,5,WALL)
+	box(x,5.98,front+1.35,11.03,2.53,.28,TEAL)
+	sign3(title,x,5.98,front+1.6,1.3,GOLD)
+	box(x,.065,front+6.,width+10,.078,12.,WALK)
+	walk_link(x,front+6.,x,-502,7)
+	campus_names.append([Vector2(x,front),title,46.])

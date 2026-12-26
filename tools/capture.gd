@@ -5,7 +5,12 @@ const VIEWS = {
 	"gate": [Vector3(717, 5.5, 362), Vector3(710, 9, 310)],
 	"lake": [Vector3(432, 38, -504), Vector3(469, 2, -586)],
 	"hall": [Vector3(741, 21, 140), Vector3(710, 14, 38)],
-	"gardens": [Vector3(-31, 33, -588), Vector3(0, 3, -707)]
+	"gardens": [Vector3(-31, 33, -588), Vector3(0, 3, -707)],
+	"island": [Vector3(587, 14, -498), Vector3(539, 2, -551)],
+	"avenue": [Vector3(-130, 11, -408), Vector3(-50, 3, -410)],
+	"housing": [Vector3(-320, 30, -922), Vector3(-340, 8, -1006)],
+	"laboratory": [Vector3(13, 39, -265), Vector3(73, 16, -342)],
+	"apartments": [Vector3(-354, 59, -467), Vector3(-377, 22, -551)]
 }
 
 func _initialize():
@@ -28,5 +33,6 @@ func shoot():
 		stage.cam.look_at(VIEWS[key][1])
 		for i in 2:
 			await RenderingServer.frame_post_draw
+		print("Geometry ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		print(key, " ", root.get_texture().get_image().save_png(out + "/" + key + ".png"))
 	quit()
