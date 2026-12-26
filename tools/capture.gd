@@ -10,7 +10,8 @@ const VIEWS = {
 	"avenue": [Vector3(-130, 11, -408), Vector3(-50, 3, -410)],
 	"housing": [Vector3(-320, 30, -922), Vector3(-340, 8, -1006)],
 	"laboratory": [Vector3(13, 39, -265), Vector3(73, 16, -342)],
-	"apartments": [Vector3(-354, 59, -467), Vector3(-377, 22, -551)]
+	"apartments": [Vector3(-354, 59, -467), Vector3(-377, 22, -551)],
+	"reading": [Vector3(-391, 26, -574), Vector3(-431, 3, -616)]
 }
 
 func _initialize():

@@ -222,11 +222,13 @@ def build():
                           (pos[:,1]<.245)&(size[:,1]<.5)], [1,3,4,2],0)
     cells[material==3] = 0
     segments = np.where(kind==1,np.where(size.max(1)>25,52,12),7)
+    # Split painted surfaces from raised decks in the batch keys.
+    flat = (size[:,1]<.12)&(np.abs(basis[:,1,1]-size[:,1])<1e-5)
     base = rgb(color)
     base[color==0x265d6e] = 1.
     base[color==0x75a45e] = rgb(0x80a057)
-    for cell, mat, k, seg in sorted(set(zip(cells,material,kind,segments))):
-        keep = (cells==cell)&(material==mat)&(kind==k)&(segments==seg)
+    for cell, mat, k, seg, thin in sorted(set(zip(cells,material,kind,segments,flat))):
+        keep = (cells==cell)&(material==mat)&(kind==k)&(segments==seg)&(flat==thin)
         name = ['北','中','南'][cell//4]+['西区','教学区','东区','东侧'][cell%4]
         if mat==3: name='西校区'
         center, transforms, tint = pos[keep], basis[keep], base[keep].copy()
@@ -243,6 +245,13 @@ def build():
         else:
             shapes = [(cylinder(seg),None)]
         for (v,n,i), override in shapes:
+            # Only the top face of paint, paving and water is visible. Keep
+            # raised decks, curbs and steps three-dimensional.
+            if mat in (2,3) and k in (0,1,3) and thin:
+                up = n[:,1]>.99
+                visible = up[i].all(axis=1)
+                i = np.cumsum(up)[i[visible]]-1
+                v, n = v[up], n[up]
             world = v@transforms + center[:,None,:]
             normals = unit(n@np.linalg.inv(transforms).transpose(0,2,1))
             colors = np.broadcast_to(override if override is not None else tint[:,None,:],world.shape).copy()

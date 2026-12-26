@@ -219,6 +219,7 @@ func avenue(x,z,length,vertical):
 			var u=i-length*0.5+5
 			var tx=x+(14*side if vertical else u)
 			var tz=z+(u if vertical else 14*side)
+			if abs(tx+359)<9 and -700<tz and tz< -380:continue
 			if abs(tx)<108 and tz< -30 and tz> -166:continue
 			if (abs(tz+410)<19 or abs(tz+112)<19 or abs(tz-96)<19) and vertical: continue
 			if not vertical and (abs(tx+513)<18 or abs(tx+167)<18 or abs(tx-187)<18 or abs(tx-503)<18): continue
@@ -621,6 +622,7 @@ func campus():
 	scenic_details()
 	district_upgrade()
 	east_blocks()
+	reading_garden()
 	public_spaces()
 	lakeside.build(self)
 	flush()
@@ -882,6 +884,7 @@ func district():
 		var col=0 if pos.x< -415 else (1 if pos.x< -325 else 2)
 		var row=0 if pos.y< -969 else (1 if pos.y< -905 else 2)
 		return str(22-row*3-col)+" 号公寓"
+	if pos.distance_to(Vector2(-431,-611))<42:return "公寓花园 · 休读区"
 	if pos.distance_to(lakeside.ISLAND)<18:return "稷下湖 · 湖心岛"
 	if lakeside.dry(pos):return "稷下湖 · 曲桥"
 	if pos.distance_to(Vector2(508,-498))<76 or pos.distance_to(Vector2(435,-432))<28:return "稷下湖 · 湖畔长廊"
@@ -3862,7 +3865,7 @@ func west_blocks():
 		hall(("26" if side<0 else "25")+" 号学生公寓",x,-466,111,28,7,"e7ddcd")
 		building(x+side*47,-486,16,12,5)
 		for j in 8:tree(x-49+j*14,-436,8)
-	walk_link(-359,-575,-359,-410,10,ROAD)
+	walk_link(-359,-676,-359,-410,10,ROAD)
 	hall("15 号教学楼",-610,-637,126,20,5)
 	hall("物理与光电信息技术实验室",-610,-587,126,21,4)
 	building(-665,-612,16,30,4)
@@ -4329,3 +4332,68 @@ func residence_court(x,atrium):
 	box(x,.065,front+6.,width+10,.078,12.,WALK)
 	walk_link(x,front+6.,x,-502,7)
 	campus_names.append([Vector2(x,front),title,46.])
+
+# Conceptual reading garden between the west residences and the hospital.
+func reading_garden():
+	var x=-431.
+	var z=-612.
+	# Give the long north/south student route a connection at both ends.
+	for side in [-1,1]:
+		walk_link(-359+side*7,-668,-359+side*7,-416,3.5)
+		for row in [-502,-410,-676]:
+			for i in range(-4,5):
+				box(-359+i,.109,row-side*13.8,.52,.024,3.4,CREAM)
+		for j in range(8):
+			var tz=-656+j*30.
+			if absf(tz+502.)<15 or absf(tz+611.)<14:continue
+			lamp(-359+side*10,tz)
+			grove.plant(-359+side*12,tz+5.,8.3+cos(j),[0,2,1][j%3])
+	walk_link(-513,-612,-359,-612,6)
+	walk_link(-359,-578,-193,-578,5)
+	walk_link(-271,-586,-271,-578,6)
+	walk_link(-432,-568,-432,-612,5)
+	walk_link(-432,-612,-405,-666,5)
+	walk_link(-492,-568,-480,-611,5)
+	walk_link(-484,-611,-437,-660,5)
+	walk_link(-359,-640,-193,-640,5)
+	for i in range(20):
+		var a=i*TAU/20
+		var b=(i+1)*TAU/20
+		walk_link(x+52*cos(a),z+31*sin(a),x+52*cos(b),z+31*sin(b),4)
+		if i%5:
+			grove.plant(x+58*cos(a),z+36*sin(a),8.+sin(i)*2.,[1,2,5,0,3][i%5])
+			oval(x+57*cos(a),.61,z+36*sin(a),6.,1.44,5.1,"557745",2)
+	oval(x,.078,z,46,.05,34,STONE)
+	oval(x,.1,z,42,.058,30,WALK)
+	# A fan of book leaves on a granite seat wall along the north rim.
+	for j in range(-5,6):
+		var a=j*.118
+		var px=x+sin(a)*12
+		var pz=z-2.-cos(a)*11
+		var h=2.3+1.94*absf(sin(j*.37))
+		box(px,h*.5,pz,1.26,h,.4,"a36038",-a,true)
+		box(px,h-.13,pz,1.33,.22,.49,"d6b598",-a)
+		for k in 3:
+			box(px,h-.68-k*.35,pz+.22,.76,.058,.09,"e4aa53",-a)
+	for side in [-1,1]:
+		# Open timber pergolas, low flowering borders and usable seats.
+		var cx=x+side*32
+		for end in [-1,1]:
+			var cz=z+18*end
+			for m in [-1,1]:
+				box(cx,3.37,cz+2*m,17.6,.31,.26,OAK)
+				for k in [-8,0,8]:
+					box(cx+k,1.68,cz+2*m,.28,3.36,.28,OAK,0,true)
+			for k in range(-8,9):
+				box(cx+k,3.55,cz,.21,.26,5.12,"86563d")
+				if k%2==0:
+					oval(cx+k,3.77,cz,2.67,.74,4.65,"557745",2)
+					oval(cx+k,3.53,cz+2.3,1.48,.56,.81,"c95776",2)
+			bench(cx-4,cz-1.32)
+			bench(cx+4,cz-1.32)
+			box(cx,.07,cz,18.,.08,5.4,WALK)
+			walk_link(cx,cz,cx,z,3.4)
+		for k in range(6):
+			var px=-348+k*24
+			grove.plant(px,-640+side*7,8.+cos(k),[1,2,5][k%3])
+			oval(px,.63,-640+side*7,7.8,1.24,4.16,"557745",2)

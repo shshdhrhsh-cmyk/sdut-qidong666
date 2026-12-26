@@ -15,7 +15,7 @@ small{margin-left:13px;color:#ffdfa2;font-size:13px}
 #info{display:block;margin-top:4px;color:#dae5df;font-size:12px}
 nav{display:flex;gap:3px;padding:6px;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);border-radius:26px;width:max-content;max-width:95vw;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#c0d3c6 transparent}
 nav:empty{display:none}
-button{font:inherit;color:inherit;background:none;border:none;padding:9px 14px;border-radius:22px;cursor:pointer;flex-shrink:0}
+button{font:inherit;color:inherit;background:none;border:none;padding:9px 12px;border-radius:22px;cursor:pointer;flex-shrink:0}
 button:hover{background:#ffffff22}
 button.active{background:#ffdfa2;color:#123637;font-weight:600}
 button:focus-visible{outline:2px solid white;outline-offset:-1px}
@@ -68,7 +68,10 @@ const views=[
   ['鸿远楼',738,26,164,710,13,38],
   ['艺术中心',-36,47,-559,0,7,-707],
   ['曲桥',590,15,-503,543,2,-550],
-  ['中轴',-119,110,-230,0,10,-68]
+  ['中轴',-119,110,-230,0,10,-68],
+  ['实验楼',15,52,-225,75,16,-343],
+  ['23/24 公寓',-341,77,-423,-370,19,-551],
+  ['休读区',-380,33,-571,-434,3,-615]
 ];
 let current=-1;
 function go(index){
