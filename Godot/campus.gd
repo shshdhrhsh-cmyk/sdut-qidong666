@@ -219,6 +219,7 @@ func avenue(x,z,length,vertical):
 			var u=i-length*0.5+5
 			var tx=x+(14*side if vertical else u)
 			var tz=z+(u if vertical else 14*side)
+			if abs(tx)<108 and tz< -30 and tz> -166:continue
 			if (abs(tz+410)<19 or abs(tz+112)<19 or abs(tz-96)<19) and vertical: continue
 			if not vertical and (abs(tx+513)<18 or abs(tx+167)<18 or abs(tx-187)<18 or abs(tx-503)<18): continue
 			if not vertical and abs(tz+410)<17 and (abs(tx-247)<12 or abs(tx-693)<14):continue
@@ -327,6 +328,9 @@ func library():
 				var end=a+side*.021
 				for span in [[131,31,27],[112,8,21],[106,5,14]]:
 					box(sin(end)*span[0],span[2]*.5,cos(end)*span[0]-146,1.1,span[2],span[1],WALL,end)
+				for r in [119,122,125,137,140,143]:
+					for y in [5.,13.,21.]:
+						box(sin(end)*r+side*.58*cos(end),y,cos(end)*r-146-side*.58*sin(end),.22,5.7,.84,GLASS,end)
 		box(13*side,13,-15,2,26,29,WALL,0,true)
 	box(0,10,-14,25,20,21,"245465",0,true)
 	for i in range(-11,12,2): box(i,10,-3.42,0.09,20,0.12,DARK)
@@ -452,7 +456,12 @@ func south():
 			for k in [44,78,117]:
 				tree(x+s*k+randf_range(-3,3),j,randf_range(7,12))
 		box(x+s*119,1,310,176,2,1,STONE,0,true)
-		for j in range(36,206,9): box(x+s*j,1.35,310,1.4,2.7,1.4,pink)
+		for j in range(36,206,9):
+			box(x+s*j,1.35,310,1.4,2.7,1.4,pink)
+			box(x+s*j,2.74,310,1.63,.19,1.63,STONE)
+			if j>44:
+				oval(x+s*j,.79,307,9.9,1.82,3.7,"476636",2)
+				grove.plant(x+s*j,303,7.3+sin(j)*1.8,j%7)
 		building(x+36*s,26,51,33,7,hstone)
 		building(x+18*s,26,18,40,9,hstone)
 		oval(x+10*s,12,48,3.6,24,3.6,hstone)
@@ -1047,10 +1056,18 @@ func south_details():
 			box(710+s*i,0.095,108,0.05,0.012,42,STONE)
 		for j in [82,109,132]:
 			garden(710+s*43,j,23)
+			for i in range(8):
+				oval(710+s*(36+i*2.1),.41,j,2.65,.64,1.67,["b6464d","e4aa53","f4dcb8"][(i+j)%3],2)
 		box(710+s*26,7,313.55,4.4,11,0.18,"9a5748")
 		for y in range(3,13,2): box(710+s*26,y,313.7,4.4,0.06,0.14,"643833")
 		for j in range(5):
 			box(710+s*(24+j),7,313.72,0.05,10,0.11,"643833")
+		box(710+s*27.5,.034,338.5,21,.061,49.,WALK)
+		box(710+s*32.,.069,338,1.1,.069,48.,STONE)
+		for i in range(4):
+			var z=326+i*10
+			grove.plant(710+s*42,z,7.9+sin(i)*1.6,[1,5,1,2][i])
+			oval(710+s*42,.35,z,6.4,.9,9.7,"557745",2)
 		for j in range(10):
 			box(710+s*37,1,317+j*2,0.15,2,0.15,DARK)
 		box(710+s*37,1.88,326,0.18,0.16,20,DARK)
@@ -3541,6 +3558,14 @@ func scenic_details():
 			box(710+2.34*i,.096,335,.085,.012,width*2.8,"dfaa35",k*PI*.25)
 		box(710,.096,335+k*4.14,22.,.012,.112,"dfaa35")
 		box(710+k*11.,.096,335,.12,.012,8.4,"dfaa35")
+		for lane in [4.,12.]:
+			var x=710+lane*k
+			box(x,.095,350,.28,.019,6.8,ivory)
+			for wing in [-1,1]:
+				box(x+wing*.7,.095,350+k*2.1,.31,.019,3.,ivory,k*wing*-.51)
+		for i in range(4):
+			box(710+8*k,.086,342+6*i,.15,.017,3.75,ivory)
+		box(710+16.68*k,.082,345,.18,.018,39.,ivory)
 	for side in [-1,1]:
 		var x=710+side*26
 		for y in [1.6,12.35,17.94,20.58]:
@@ -4166,3 +4191,21 @@ func public_spaces():
 			var z=-665.+56.*cos(a)
 			if absf(x)>11. and absf(z+665.)>6. and z> -711:
 				grove.plant(x,z,7.1+sin(i*4.),i%3)
+	# Paths between the art centre, fountain and either side of the promenade.
+	for side in [-1,1]:
+		box(side*41,.168,-665,56,.035,8.,WALK)
+		box(0,.169,-665+side*33.,8,.035,40.,WALK)
+		for i in 14:
+			var a=lerpf(.35,1.35,i/13.)
+			var x=side*93*cos(a)
+			var z=-665+80*sin(a)
+			if absf(x)>16. and absf(z+630)>8:
+				grove.plant(x,z,8.4+1.3*cos(7*a),[2,5,0,1][i%4])
+		# Low flowering edge along the library reflecting pool, away from the path.
+		for i in range(28):
+			var a=lerpf(.22,2.94,i/27.)
+			var x=side*106*sin(a)
+			var z=-95+67*cos(a)
+			if z> -64. or absf(z+112.)<12.:continue
+			oval(x,.46,z,5.4,1.12,5.2,"476636",2)
+			oval(x,.94,z,2.5,.43,2.2,["b6464d","f4dcb8","e4aa53"][i%3],2)

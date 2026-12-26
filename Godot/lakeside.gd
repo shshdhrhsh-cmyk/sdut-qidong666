@@ -72,6 +72,20 @@ func build(g):
 			if i%3==1:
 				g.oval(x+1.,y+.1,z,3.4,1.9,2.6,"797970",2)
 				g.oval(x-1.,y+.2,z,4.1,2.1,3.3,"517440",2)
+	# Broken rock edge, reeds and a small grove leave the bridge landing clear.
+	for i in 48:
+		var a = i*TAU/48.
+		if cos(a)>.87: continue
+		var x = ISLAND.x+cos(a)*(16.3+sin(7*a)*.85)
+		var z = ISLAND.y+sin(a)*(12.+cos(9*a)*.65)
+		g.oval(x,.27,z,2.7+sin(a*7.),.86+.32*sin(9*a),2.25,["9c927d","847d70","797970"][i%3],2)
+		if i%3==0:
+			g.oval(x,.64,z,3.6,1.33,2.7,"57713a",2)
+			for k in 4:
+				g.oval(x+cos(a)*2.6+.67*k,.133,z+sin(a)*2.6,1.37,.04,1.19,"56874f",3)
+	for q in [Vector2(-.43,.33), Vector2(-.19,-.48), Vector2(.16,.52),Vector2(-.68,-.08)]:
+		var y = height(MOUNDS[-1],q.x,q.y)
+		g.grove.plant(ISLAND.x+q.x*19.,ISLAND.y+q.y*14.,rng.randf_range(6.,9.5),rng.randi_range(0,3),y-.1)
 	build_bridge(g)
 
 func build_bridge(g):
