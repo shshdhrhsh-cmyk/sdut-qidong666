@@ -9,7 +9,7 @@ var shader_mat=ShaderMaterial.new()
 var flora={}
 var all=[]
 # Natural North China (Shandong) campus tree palette: rich greens with subtle warm autumn accents
-var palette=["385e32","5a7236","2f5338","946e36","784a31","556f39","2d4f34"]
+var palette=["3d6b40","748d42","30583c","a98436","995441","577c42","2a5746"]
 
 func _init():
 	var sh=Shader.new()
@@ -96,7 +96,7 @@ func crown(center,r,col,faraway):
 	smooth_leaf=false
 	if faraway:return
 	# Irregular leaf silhouettes around the sunlit crown.
-	for i in 78:
+	for i in 48:
 		var a=rng.randf()*TAU
 		var el=rng.randf_range(-.98,1.14)
 		var v=Vector3(cos(a)*cos(el),sin(el),sin(a)*cos(el))
@@ -118,7 +118,7 @@ func create_tree(kind,faraway):
 	limb(Vector3.ZERO,Vector3.UP*.145,.034,.028,Color(.66,.64,.59,0))
 	limb(Vector3.UP*.145,Vector3(r,.54,0),.028,.017,bark)
 	limb(Vector3(r,.54,0),Vector3(0,.91,0),.017,.004,bark)
-	var num=6 if faraway else 16
+	var num=5 if faraway else 14
 	for j in num:
 		var a=2.4*j+.37*kind
 		var dir=Vector3(cos(a),0,sin(a))
@@ -132,7 +132,7 @@ func create_tree(kind,faraway):
 			limb(middle,leaf_pos+Vector3(.052,.051,-.019),.006,.003,bark)
 		var size=Vector3(.188,.162,.182)*rng.randf_range(.82,1.26)
 		if kind==6: size*=Vector3(.72,1.32,.72)
-		if faraway: size*=1.26
+		if faraway: size*=1.36
 		crown(leaf_pos,size,base*(.56+.68*u),faraway)
 	var m=mesh_tool.commit()
 	m.surface_set_material(0,shader_mat)
@@ -165,10 +165,10 @@ func bake(world):
 			var inst=MultiMeshInstance3D.new()
 			inst.multimesh=group
 			if lod==0:
-				inst.visibility_range_end=185
+				inst.visibility_range_end=128
 				inst.visibility_range_end_margin=6
 			else:
-				inst.visibility_range_begin=185
+				inst.visibility_range_begin=128
 				inst.visibility_range_begin_margin=6
 				inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			world.add_child(inst)

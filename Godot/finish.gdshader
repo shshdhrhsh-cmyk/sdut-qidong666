@@ -39,7 +39,8 @@ void fragment(){
 		vec2 grid=u/vec2(1.2,.68);
 		grid.x+=mod(floor(grid.y),2.)*.5;
 		vec2 e=abs(fract(grid)-.5);
-		float seam=smoothstep(.468,.498,max(e.x,e.y));
+		float footprint=max(fwidth(grid.x),fwidth(grid.y));
+		float seam=smoothstep(.468,.498,max(e.x,e.y))*(1.-smoothstep(.08,.48,footprint));
 		float tile_var=hash(floor(grid));
 		float stone_m=fbm(u*1.8);
 		c*=(.79+.11*blot+.06*med+near_detail*(.11*(tile_var-.45)-.34*seam+.045*(grain-.5))+.04*(stone_m-.5));
@@ -103,9 +104,12 @@ void fragment(){
 		vec3 vv=normalize(CAMERA_POSITION_WORLD-p);
 		float ndotv=clamp(dot(water_n,vv),0.0,1.0);
 		float fres=0.04+0.88*pow(1.0-ndotv,4.0);
-		vec3 deep=vec3(.018,.082,.098);
-		vec3 shallow=vec3(.048,.168,.165);
-		float body=clamp(fbm(u*.032)*1.2,0.,1.);
+		vec3 deep=vec3(.014,.067,.083);
+		vec3 shallow=vec3(.045,.161,.142);
+		// Water near the island and bridge reflects reeds and the stone balustrades.
+		float shore=length((u-vec2(531.,-552.))/vec2(19.,14.));
+		float shade=1.-smoothstep(.8,1.44,shore);
+		float body=clamp(fbm(u*.032)*1.2+.42*shade,0.,1.);
 		vec3 water_col=mix(deep,shallow,body*.65);
 		// Sky reflection driven by Fresnel
 		vec3 sky_refl=mix(skycolor*vec3(.78,.90,1.02),skycolor*vec3(1.12,1.15,1.18),smoothstep(0.,.5,abs(grad.x+grad.y)));
@@ -114,7 +118,8 @@ void fragment(){
 		float bank=fbm(u*.075+vec2(1.7,-3.1));
 		c=mix(c,vec3(.016,.058,.042),smoothstep(.60,.86,bank)*.28);
 		// Fine sunlit water sparkle
-		float sparkle=pow(max(0.,n(u*2.6+vec2(TIME*.65,-TIME*.52))-.35)*1.54,5.0);
+		float sparkle=pow(max(0.,n(u*2.6+vec2(TIME*.65,-TIME*.52))-.35)*1.54,5.0)*mid_detail;
+		c*=1.-.29*shade;
 		c+=vec3(.65,.78,.82)*sparkle*(1.-afterglow*.8)*.35;
 		ROUGHNESS=.09+wet*.04;
 		METALLIC=.12;
@@ -130,6 +135,7 @@ void fragment(){
 		vec2 pane=glass/vec2(1.65,1.85);
 		vec2 q=fract(pane);
 		float frame=1.-smoothstep(.018,.048,min(min(q.x,1.-q.x),min(q.y,1.-q.y)));
+		frame*=1.-smoothstep(.06,.36,max(fwidth(pane.x),fwidth(pane.y)));
 		// Blinds/curtains inside random rooms
 		float blinds=step(.62,hash(floor(pane)+vec2(3.1,7.4)))*smoothstep(.25,.75,q.y);
 		// Fresnel-based sky reflection
@@ -139,7 +145,9 @@ void fragment(){
 		vec3 interior=mix(vec3(.028,.048,.066),vec3(.075,.11,.135),rhash);
 		interior+=blinds*vec3(.18,.155,.12)*(.75+.25*sin(glass.y*28.));
 		vec3 refl=skycolor*mix(vec3(.72,.84,.98),vec3(1.05,1.08,1.12),wave_r);
-		c=mix(interior,refl,clamp(fres*(.55+.35*wave_r)*(1.-afterglow*.65),.12,.82));
+		float canopy=1.-smoothstep(3.,19.,p.y+wave_r*5.);
+		refl=mix(refl,vec3(.072,.14,.126),canopy*.62);
+		c=mix(interior,refl,clamp((fres+.17)*(.55+.35*wave_r)*(1.-afterglow*.65),.12,.82));
 		// Subtle vertical spandrel recess shadow
 		float bay=fract(glass.x/3.6);
 		float bevel=smoothstep(.0,.09,min(bay,1.-bay));

@@ -114,7 +114,7 @@ func flush():
 		mat.roughness=0.22 if id.left(6) in [GLASS,WATER] else 0.86
 		var key=id.left(6)
 		if key in ["fff2bf","ffed92","ffd59a"]: light_mats.append(mat)
-		if key in [WALL,STONE,"b77865","b67a64","975949","245465","e3c4a6","ead7bd",WALK,ROAD,"75a45e",BRICK,"a65542","d6b598","ab6e5b","b57252",WATER,GLASS,"ac7248","a36038","ab7850","ad6b42","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:
+		if key in [WALL,STONE,"ca9180","c38f86","ce9a85","b77865","b67a64","975949","245465","e3c4a6","ead7bd",WALK,ROAD,"75a45e",BRICK,"a65542","d6b598","ab6e5b","b57252",WATER,GLASS,"ac7248","a36038","ab7850","ad6b42","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:
 			var finish=ShaderMaterial.new()
 			finish.shader=surface
 			finish.set_shader_parameter("tone",Color(key))
@@ -125,7 +125,7 @@ func flush():
 			if key==ROAD: mode=1
 			if key=="75a45e": mode=2
 			if key==WATER: mode=4
-			if key in [STONE,WALL,"b77865","ab6e5b","b67a64","e3c4a6","ead7bd","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:mode=7
+			if key in [STONE,WALL,"b77865","ab6e5b","ca9180","c38f86","ce9a85","b67a64","e3c4a6","ead7bd","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:mode=7
 			if key in [GLASS,"245465"]:
 				mode=5
 				window_mats.append(finish)
@@ -182,7 +182,7 @@ func tree(x,z,h=8.0):
 	if abs(x-278)<37 and abs(z+734)<7:return
 	if abs(x-685)<7 and z< -110 and z> -395:return
 	if abs(x-306)<7 and z< -727:return
-	if abs(x)<180 and ((z>0 and abs(Vector2(x/166.,(z-6.)/131.).length()-1.)<.06) or (z< -672 and abs(Vector2(x/167.,(z+672.)/170.).length()-1.)<.05)):return
+	if abs(x-10)<191 and ((z>0 and abs(Vector2((x-10)/177.,(z-6.)/131.).length()-1.)<.06) or (z< -672 and abs(Vector2((x-10)/177.,(z+672.)/170.).length()-1.)<.05)):return
 	festival.begin(Vector3(x,3,z),"tree")
 	var kind=[0,1,2,3,3,0,5,6,4].pick_random()
 	grove.plant(x,z,h,kind)
@@ -221,6 +221,7 @@ func avenue(x,z,length,vertical):
 			var tz=z+(u if vertical else 14*side)
 			if (abs(tz+410)<19 or abs(tz+112)<19 or abs(tz-96)<19) and vertical: continue
 			if not vertical and (abs(tx+513)<18 or abs(tx+167)<18 or abs(tx-187)<18 or abs(tx-503)<18): continue
+			if not vertical and abs(tz+410)<17 and (abs(tx-247)<12 or abs(tx-693)<14):continue
 			if abs(tx-12)<8 or abs(tx-840)<10 or abs(tx-1050)<10 or abs(tx-679)<9 or abs(tx-1248)<10:continue
 			if abs(tx+375)<9 and abs(tz+676)<20: continue
 			if abs(tz+230)<9 or abs(tz+174)<8 or abs(tz+676)<7 or abs(tx-370)<9 or abs(tz+844)<9: continue
@@ -579,7 +580,7 @@ func campus():
 	avenue(148,-112,726,false)
 	avenue(525,-410,1480,false)
 	avenue(210,96,850,false)
-	avenue(187,-221,1154,true)
+	avenue(187,-210,1132,true)
 	avenue(-167,-221,1154,true)
 	avenue(503,-31,744,true)
 	avenue(1248,-68,836,true)
@@ -621,6 +622,7 @@ func campus():
 	scenic_details()
 	district_upgrade()
 	east_blocks()
+	public_spaces()
 	lakeside.build(self)
 	flush()
 	grove.bake(self)
@@ -1955,7 +1957,6 @@ func landscape():
 				oval(x,.36,z+s*15,7.7,1.01,2.11,"537447",2)
 	for x in [-167,187,-513]:
 		for s in [-1,1]:
-			for j in range(-5,6): box(x+j,.077,-410+20*s,.57,.04,5.9,CREAM)
 			for j in range(29):
 				var z=-640+16*j
 				if abs(z+410)<24 or abs(z+245)<12 or abs(z+230)<12 or abs(z+174)<10:continue
@@ -3748,14 +3749,14 @@ func district_upgrade():
 	box(598,.069,-381,171,.033,12,ROAD)
 	box(596,.069,-389,14,.033,38,ROAD)
 	# Teaching precinct, wrap around the north/south axis.
-	curved_lane(0,6,166,131,0.,PI,68,11.)
-	curved_lane(0,-672,167,170,PI,TAU,76,11.)
+	curved_lane(10,6,177,131,0.,PI,68,11.)
+	curved_lane(10,-672,177,170,PI,TAU,76,11.)
 	for s in [-1,1]:
-		box(167*s,.064,-734,12,.034,149,ROAD)
+		box(10+177*s,.064,-724,12,.034,109,ROAD)
 		for i in 16:
 			var a=(i+.5)*PI/16.
-			tree(s*151*cos(a),6+116*sin(a),randf_range(6.,10.))
-			tree(s*180*cos(a),-672-184*sin(a),randf_range(7.,11.))
+			tree(10+s*161*cos(a),6+116*sin(a),randf_range(6.,10.))
+			tree(10+s*191*cos(a),-672-184*sin(a),randf_range(7.,11.))
 	# Link north gate to Qingnian Road, skirt the lake inlet.
 	box(247,.059,-577,12.,.046,321.,ROAD)
 	box(275,.067,-734,73.,.046,11.,ROAD)
@@ -4079,3 +4080,89 @@ func east_blocks():
 		tree(314+i*18,-922,10)
 
 
+
+
+# Keep the road surface continuous across the strips that form the pavements.
+func crossing(x,z,arms):
+	box(x,.071,z,24,.022,24,ROAD)
+	for d in arms:
+		var turn=Vector2(-d.y,d.x)
+		var a=atan2(d.x,d.y)
+		var center=Vector2(x,z)+13.9*d
+		for j in range(-7,8):
+			var p=center+turn*j
+			box(p.x,.097,p.y,.55,.014,3.6,CREAM,a)
+		var stop=center+d*3.3+turn*4.
+		box(stop.x,.097,stop.y,7.4,.014,.36,CREAM,a)
+		for side in [-1,1]:
+			var ramp=center+turn*9.23*side
+			box(ramp.x,.082,ramp.y,2.23,.025,3.67,WALK,a)
+			box(ramp.x,.1,ramp.y,.42,.022,3.47,"c89955",a)
+
+func public_spaces():
+	var all=[Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]
+	for z in [-410,-112,96]:
+		for x in [-513,-167,187]:
+			crossing(x,z,all)
+	crossing(503,96,all)
+	crossing(503,-112,[Vector2.LEFT,Vector2.UP,Vector2.DOWN])
+	crossing(503,-410,[Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN])
+	# Tie both ends of the teaching ring to the axial walk at grade.
+	for z in [96.,136.,-410.]:
+		box(0,.153,z,19,.011,15.,ROAD)
+		for i in range(-6,7):
+			box(i,.171,z,.57,.013,14.,CREAM)
+	walk_link(10,-842,12,-876,9,ROAD)
+	walk_link(187,-777,163,-785,11,ROAD)
+	walk_link(163,-785,163,-876,11,ROAD)
+	walk_link(-167,-798,-193,-810,10,ROAD)
+	walk_link(-73,154,73,154,5)
+	# Turning paths from the two landings of the old white bridge.
+	walk_link(403,-610,403,-630)
+	walk_link(403,-630,413,-656)
+	walk_link(413,-656,413,-750)
+	walk_link(403,-514,422,-483)
+	walk_link(422,-483,435,-437)
+	walk_link(435,-437,435,-432)
+	# Paired parterres flank Hongyuan's broad forecourt. Leave the sightline open.
+	for s in [-1,1]:
+		for dx in [12.,73.]:
+			box(710+s*dx,.28,96,1.5,.46,69,"476636")
+			box(710+s*dx,.55,96,1.45,.115,69,"799847")
+		for z in [63.,129.]:
+			box(710+42*s,.31,z,60,.5,1.22,"476636")
+			for i in 20:
+				var x=710+s*(13.5+i*3.)
+				oval(x,.49,z+sign(z-96)*1.2,3.4,.63,1.35,["b6464d","e4aa53","c95776","f4dcb8"][i/3%4],2)
+		for z in [155.,211.,267.]:
+			for dx in [31.,48.]:
+				box(710+s*dx,.12,z,1.35,.32,48.,"557745")
+			box(710+s*39.5,.049,z,14.6,.055,47.5,"7b9e54")
+			box(710+s*27,.052,z,4.7,.056,56.,WALK)
+		for i in 9:
+			var z=161+i*15
+			oval(710+31*s,.66,z,2.8,1.4,4.2,"476636",2)
+			oval(710+31*s,1.21,z,2.2,.6,3.6,"b74b61" if i%2 else "efe0c0",2)
+		# Flower beds to either side of the flag poles.
+		for k in range(7):
+			oval(713+s*(3.5+k*1.1),.4,85.1,1.36,.64,1.42,"b6464d" if k%2 else "f4dcb8",2)
+		# Granite-framed curved hedges at the art centre, broken for four paths.
+		for row in range(5):
+			var rx=17.5+row*8.7
+			var rz=16.+row*7.2
+			for quadrant in [-1,1]:
+				for j in range(14):
+					var a=lerpf(asin(4.5/rx),PI*.5-asin(4.5/rz),(j+.5)/14.)
+					var x=s*rx*sin(a)
+					var z=-665.+quadrant*rz*cos(a)
+					var angle=atan2(s*quadrant*rx*cos(a),-rz*sin(a))
+					var span=Vector2(rx*cos(a),rz*sin(a)).length()*(PI*.5-asin(4.5/rx)-asin(4.5/rz))/14.
+					box(x,.26,z,3.4,.26,span+.32,STONE,angle)
+					box(x,.56,z,2.78,.57,span+.29,["638048","7f3947","729342","486839","577c40"][row],angle)
+	for side in [-1,1]:
+		for i in 16:
+			var a=PI*(i+.5)/16.
+			var x=side*68.*sin(a)
+			var z=-665.+56.*cos(a)
+			if absf(x)>11. and absf(z+665.)>6. and z> -711:
+				grove.plant(x,z,7.1+sin(i*4.),i%3)
