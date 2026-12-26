@@ -517,35 +517,128 @@ func south():
 	building(274,184,16,68,4)
 	building(254,225,56,18,4)
 
-func track(dx,dz,r,y,c):
-	for s in [-1,1]: oval(dx+370,y,dz-260+46*s,r*2,0.02,r*2,c)
-	box(dx+370,y,dz-260,2*r,0.02,92,c)
+# Approximate a 400 m track with two 84.39 m straights and a 36.5 m inner kerb.
+const HALF_STRAIGHT = 42.195
+const TRACK_RADIUS = 36.5
+const TRACK_LANE = 1.22
+
+func track(x,z,r,y,c):
+	for s in [-1,1]: oval(x,y,z+HALF_STRAIGHT*s,r*2,.02,r*2,c)
+	box(x,y,z,2*r,.02,HALF_STRAIGHT*2,c)
+
+func track_stripe(x,z,r):
+	# Banded paint instead of stacking a whole filled disc per lane.
+	var step=PI/36.
+	for s in [-1,1]:
+		box(x+r*s,.092,z,.098,.012,HALF_STRAIGHT*2,"ffffff")
+		for j in 36:
+			var a=(j+.5)*step
+			box(x+cos(a)*r,.092,z+s*(HALF_STRAIGHT+sin(a)*r),.098,.012,2.*r*tan(step*.5)+.015,"ffffff",-s*a)
 
 func field(dx,dz):
-	box(dx+370,0.02,dz-260,152,0.05,219,"9b5940")
-	track(dx,dz,51,0.054,"bc5a44")
-	for i in 9:
-		track(dx,dz,50-i*1.32,0.06+i*0.006,"ffe9ca")
-		track(dx,dz,49.86-i*1.32,0.063+i*0.006,"bf5e47")
-	track(dx,dz,39,0.115,"529454")
-	for i in 10:
-		box(dx+370,0.129,dz-310+i*11,68,0.01,10.99,["68ab5b","5b9e56"][i%2])
+	var x=dx+370
+	var z=dz-260
+	box(x,.02,z,152,.05,219,"559589")
+	track(x,z,47.4,.056,"bf5e47")
+	for i in 9: track_stripe(x,z,TRACK_RADIUS+i*TRACK_LANE)
+	track(x,z,TRACK_RADIUS-.1,.104,"529454")
+	# Straight sprint extension and finish.
 	for s in [-1,1]:
-		box(dx+370+s*34,0.14,dz-260,0.25,0.02,110,"ffffff")
-		box(dx+370,0.14,dz-260+s*55,68,0.02,0.25,"ffffff")
-		box(dx+370,0.14,dz-260+s*39,40,0.02,0.25,"ffffff")
-		for q in [-1,1]:
-			box(dx+370+q*20,0.14,dz-260+s*47,0.25,0.02,16,"ffffff")
-			box(dx+370+q*3.7,1.25,dz-260+s*55,0.18,2.5,0.18,"ffffff")
-		box(dx+370,2.5,dz-260+s*55,7.6,0.18,0.18,"ffffff")
-	oval(dx+370,0.144,dz-260,18,0.01,18,"ffffff")
-	oval(dx+370,0.151,dz-260,17.4,0.01,17.4,"599752")
-	box(dx+370,0.16,dz-260,68,0.01,0.25,"ffffff")
+		box(x-41.38,.072,z+s*52.4,10.32,.01,20.45,"bf5e47")
+		for i in 9:
+			box(x-TRACK_RADIUS-i*TRACK_LANE,.094,z+s*52.4,.098,.01,20.45,"ffffff")
+		box(x-41.38,.1,z+s*50.,9.8,.009,.13,"ffffff")
 	for i in 10:
-		box(dx+306-i*1.4,0.45*i,dz-260,1.5,0.9,104,"e3cdb7")
-	block(dx+300,2,dz-260,14,5,104)
-	box(dx+300,12,dz-260,22,0.7,110,WALL)
-	for i in 9: box(dx+294,6,dz-308+i*12,0.8,12,0.8,STONE)
+		box(x,.129,z-47.25+i*10.5,68,.01,10.5,["68ab5b","5b9e56"][i%2])
+	for s in [-1,1]:
+		box(x+s*34,.14,z,.2,.02,105,"ffffff")
+		box(x,.14,z+s*52.5,68,.02,.2,"ffffff")
+		box(x,.14,z+s*36,40.32,.02,.2,"ffffff")
+		box(x,.14,z+s*47,18.32,.02,.2,"ffffff")
+		for q in [-1,1]:
+			box(x+q*20.16,.14,z+s*44.25,.2,.02,16.5,"ffffff")
+			box(x+q*9.16,.14,z+s*49.75,.2,.02,5.5,"ffffff")
+			box(x+q*3.66,1.27,z+s*52.5,.16,2.44,.16,"ffffff")
+			rod(Vector3(x+q*3.66,2.5,z+s*52.5),Vector3(x+q*3.66,.16,z+s*54.4),.09,"ffffff")
+		box(x,2.5,z+s*52.5,7.48,.16,.16,"ffffff")
+		oval(x,.144,z+s*41.5,.45,.014,.45,"ffffff")
+	oval(x,.144,z,18.3,.01,18.3,"ffffff")
+	oval(x,.157,z,17.55,.01,17.55,"599752")
+	box(x,.171,z,68,.01,.2,"ffffff")
+	if dx==0 and dz==0:
+		second_stadium()
+		return
+	for i in 10:
+		box(dx+306-i*1.4,.45*i,z,1.5,.9,104,"e3cdb7")
+	block(dx+300,2,z,14,5,104)
+	box(dx+300,12,z,22,.7,110,WALL)
+	for i in 9: box(dx+294,6,z-48+i*12,.8,12,.8,STONE)
+
+func second_stadium():
+	# West stand, open raked seating and the twin pylons over the central rostrum.
+	var red="a8353e"
+	var blue="456b91"
+	box(301,1.52,-260,20,3.04,132,WALL,0,true)
+	box(301,3.1,-260,21,.32,133,STONE)
+	for j in range(-10,11):
+		var z=-260+j*6.
+		box(311.1,1.43,z,.3,2.86,2.5,GLASS)
+		box(311.27,1.45,z,.08,2.89,.11,WALL)
+		box(291.,1.63,z,.32,1.25,4.35,GLASS)
+	for s in [-1,1]:
+		for i in 14:
+			var x=308-i*1.18
+			var top=3.55+i*.45
+			box(x,(top+3.)*.5,-260+s*40.5,1.2,top-3.,51,"e3cdb7")
+			for bay in 4:
+				var z=-260+s*(21.4+bay*12.6)
+				box(x,top+.16,z,.65,.3,10.6,red if (i+bay)%5 else CREAM)
+				box(x-.27,top+.41,z,.13,.36,10.6,red)
+		box(292,9.2,-260+s*40.5,.38,1.85,51,WALL)
+		box(293,11,-260+s*10,4.6,22,4.9,blue)
+		box(295.34,19.15,-260+s*10,.15,1.85,2.05,red)
+		rod(Vector3(295,18.1,-260+s*10),Vector3(311,14.4,-260+s*10),.18,STONE)
+		box(300,7.78,-260+s*13.5,7,9.7,.53,WALL)
+		# Stairs connect the judge's gallery visually to the front apron.
+		for k in 15:
+			box(313.,.11*(15-k),-260+s*(14.+k*.42),2.8,.22*(15-k),.43,STONE)
+		block(313,1.48,-260+s*16.94,2.8,2.96,6.3)
+		rod(Vector3(314.28,4.2,-260+s*13.8),Vector3(314.28,1.,-260+s*20.1),.1,IRON)
+	box(312,3.13,-260,5,.31,28,WALL)
+	for j in range(-32,33):
+		var x=314.3 if abs(j)<7 else 311.4
+		box(x,3.77,-260+j*2.,.08,1.04,.08,IRON)
+		box(x,4.25,-260+j*2.,.11,.11,2.03,IRON)
+	box(302.3,8.26,-260,2.35,9.97,27.3,red)
+	box(303.56,8.3,-260,.24,7.5,23.55,"c1bcb2")
+	box(303.73,8.3,-260,.16,1.77,23.55,red)
+	var title=sign3("山 东 理 工 大 学    ·    第 二 体 育 场",303.84,8.3,-260,1.04,"fff2bf")
+	title.rotation.y=PI/2
+	box(304,14.07,-260,21,.55,35,WALL)
+	for j in range(-4,5):
+		var z=-260+j*4.1
+		box(304,12.85,z,20,.19,.19,IRON)
+		for k in 10:
+			rod(Vector3(294+2*k,12.85+(k%2)*1.,z),Vector3(296+2*k,13.85-(k%2)*1.,z),.14,IRON)
+	# Paired long jump runways and sand pits to the east of the oval.
+	for s in [-1,1]:
+		var x=426+s*2.5
+		box(x,.061,-260,1.62,.024,66,WALL)
+		box(x,.082,-260,1.4,.016,65.8,"bf5e47")
+		box(x,.102,-260+s*30.,1.45,.015,.28,WALL)
+		box(x,.074,-260+s*37.5,3.6,.03,9.5,STONE)
+		box(x,.095,-260+s*37.5,3.17,.027,9.1,"e5ca90")
+		for j in 9:
+			var xx=307+j*16
+			if abs(xx-370)<10: continue
+			grove.plant(xx,-260+s*113,10.7+cos(j),[0,5,1][j%3])
+	# Break the eastern rail at the access paths between the basketball courts.
+	for z in [-346,-300,-260,-220,-176]:
+		var span=28. if z in [-346,-176] else 32.
+		for j in 5:
+			oval(445,1.12,z+span*(j/4.-.5),.19,2.24,.19,IRON,3)
+		for y in [.26,1.91]: box(445,y,z,.13,.12,span,IRON)
+		block(445,1,z,.18,2,span)
 
 func sports():
 	field(0,0)

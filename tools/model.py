@@ -252,7 +252,7 @@ def build():
     material = np.select([kind>=6,color==0x265d6e,np.isin(color,[0x345467,0x245465]),
                           (pos[:,1]<.245)&(size[:,1]<.5)], [1,3,4,2],0)
     cells[material==3] = 0
-    segments = np.where(kind==1,np.where(size.max(1)>25,52,12),7)
+    segments = np.where(kind==1,np.where(size.max(1)>16,52,12),7)
     # Split painted surfaces from raised decks in the batch keys.
     flat = (size[:,1]<.12)&(np.abs(basis[:,1,1]-size[:,1])<1e-5)
     base = rgb(color)

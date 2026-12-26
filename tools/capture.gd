@@ -1,6 +1,8 @@
 extends SceneTree
 # Usage: godot --path Godot -s ../tools/capture.gd -- /absolute/output/path
 const VIEWS = {
+	"stadium": [Vector3(428, 23, -211), Vector3(309, 4, -267)],
+	"track": [Vector3(325, 2.1, -184), Vector3(304, 5, -254)],
 	"library": [Vector3(34, 21, 107), Vector3(0, 12, -9)],
 	"gate": [Vector3(717, 5.5, 362), Vector3(710, 9, 310)],
 	"lake": [Vector3(432, 38, -504), Vector3(469, 2, -586)],
@@ -30,6 +32,7 @@ func shoot():
 	stage.ui.hide()
 	stage.player.hide()
 	for key in VIEWS:
+		if OS.get_cmdline_user_args().size()>1 and key not in OS.get_cmdline_user_args().slice(1): continue
 		stage.cam.position = VIEWS[key][0]
 		stage.cam.look_at(VIEWS[key][1])
 		for i in 2:

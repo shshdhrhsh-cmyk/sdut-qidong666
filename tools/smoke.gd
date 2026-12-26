@@ -89,6 +89,7 @@ func run():
 	await traverse([Vector2(4,31),Vector2(4,-.8)])
 	await traverse([Vector2(-359,-663),Vector2(-359,-418)])
 	await traverse([Vector2(-490,-612),Vector2(-359,-612)])
+	await traverse([Vector2(370,-133),Vector2(370,-176),Vector2(318,-176),Vector2(318,-240),Vector2(455,-240)])
 	await traverse(game.WALK_POINTS)
 	print("Campus checks completed, failures: ",errors.size())
 	quit(0 if errors.is_empty() else 1)
