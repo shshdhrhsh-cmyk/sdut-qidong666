@@ -208,6 +208,37 @@ def terrain(model):
             model.add(('稷下湖山体',1),pos,unit(normals),tint,faces)
 
 
+def shore_rings(model, kind, pos, size, flat, material, segments, base, cells):
+    # The game stacks discs a centimetre apart. Keep only the exposed annuli in
+    # the snapshot, so distant cameras cannot see paving through lake surfaces.
+    layers = defaultdict(list)
+    for i in np.flatnonzero((kind==1)&flat&(material>=2)&(material<=3)&(segments==52)):
+        layers[tuple(pos[i,[0,2]])].append(i)
+    top = pos[:,1]+size[:,1]*.5
+    replaced = np.zeros(len(pos),dtype=bool)
+    for group in layers.values():
+        group.sort(key=lambda i:top[i])
+        for i, j in zip(group,group[1:]):
+            if segments[i]!=segments[j] or not np.all(size[i,[0,2]]>size[j,[0,2]]):
+                continue
+            count = segments[i]
+            a = np.arange(count)*(-2*np.pi/count)
+            rim = np.column_stack([np.cos(a),np.ones(count),np.sin(a)])*.5
+            v = np.vstack([rim*size[i]+pos[i],rim*(size[j]-[.08,0,.08])+pos[j]])
+            v[:,1] = top[i]
+            k = np.arange(count)
+            m = (k+1)%count
+            f = np.vstack([np.column_stack([k,m,k+count]),np.column_stack([m,m+count,k+count])])
+            model.add((area_name(cells[i]),material[i]),v,np.tile([0,1,0],(len(v),1)),
+                      np.tile(base[i],(len(v),1)),f)
+            replaced[i] = True
+    return replaced
+
+
+def area_name(cell):
+    return ['北','中','南'][cell//4]+['西区','教学区','东区','东侧'][cell%4]
+
+
 def build():
     model = Model()
     kind, color, pos, basis = batches()
@@ -227,9 +258,12 @@ def build():
     base = rgb(color)
     base[color==0x265d6e] = 1.
     base[color==0x75a45e] = rgb(0x80a057)
+    replaced = shore_rings(model,kind,pos,size,flat,material,segments,base,cells)
     for cell, mat, k, seg, thin in sorted(set(zip(cells,material,kind,segments,flat))):
         keep = (cells==cell)&(material==mat)&(kind==k)&(segments==seg)&(flat==thin)
-        name = ['北','中','南'][cell//4]+['西区','教学区','东区','东侧'][cell%4]
+        keep &= ~replaced
+        if not keep.any(): continue
+        name = area_name(cell)
         if mat==3: name='西校区'
         center, transforms, tint = pos[keep], basis[keep], base[keep].copy()
         if mat==4:

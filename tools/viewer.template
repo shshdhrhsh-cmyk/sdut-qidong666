@@ -31,7 +31,7 @@ window.addEventListener('error',errorMessage);
 <!-- runtime -->
 <script>
 const scene=new T.Scene(), cam=new T.PerspectiveCamera(47,1,.14,6000);
-const r=new T.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true});
+const r=new T.WebGLRenderer({antialias:true});
 document.body.appendChild(r.domElement);
 const controls=new OrbitControls(cam,r.domElement);
 controls.maxPolarAngle=1.55;
@@ -46,6 +46,10 @@ light.position.set(-53,100,44);
 scene.add(light,new T.HemisphereLight(0xe5f3ff,0xe5d5bc,1.48));
 function draw(){
   const d=controls.getDistance();
+  // Keep depth precision on the centimetre-scale layers of paths and shorelines.
+  cam.near=Math.max(.12,d*.07);
+  cam.far=Math.max(4000,d+2500);
+  cam.updateProjectionMatrix();
   scene.fog.near=Math.max(155,d*.96);
   scene.fog.far=Math.max(1450,d*2.4);
   r.render(scene,cam);
@@ -82,7 +86,6 @@ function go(index){
     button.setAttribute('aria-pressed',String(i===index));
   });
   const distance=Math.max(1940,2560/cam.aspect);
-  cam.far=Math.max(6500,distance*1.2+2000);
   controls.maxDistance=Math.max(3600,distance*1.15);
   cam.updateProjectionMatrix();
   cam.position.set(x,index===1?distance:y,z);
