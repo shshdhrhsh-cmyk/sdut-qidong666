@@ -140,6 +140,7 @@ func create_tree(kind,faraway):
 
 var owner_game
 func plant(x,z,h,kind,base_y=0.):
+	if base_y==0.: base_y=owner_game.lakeside.bank_height(x,z)
 	var key=Vector3i(floori(x/106),floori(z/106),kind)
 	if not flora.has(key): flora[key]=[]
 	var transform=Transform3D(Basis(Vector3.UP,fmod(abs(x+z),6.28)).scaled(Vector3.ONE*h),Vector3(x,base_y,z))

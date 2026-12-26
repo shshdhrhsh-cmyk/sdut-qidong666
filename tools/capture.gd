@@ -1,6 +1,8 @@
 extends SceneTree
 # Usage: godot --path Godot -s ../tools/capture.gd -- /absolute/output/path
 const VIEWS = {
+	"shore": [Vector3(390, 11, -456), Vector3(441, 3, -432)],
+	"westlake": [Vector3(264, 32, -533), Vector3(350, 1, -587)],
 	"stadium": [Vector3(428, 23, -211), Vector3(309, 4, -267)],
 	"track": [Vector3(325, 2.1, -184), Vector3(304, 5, -254)],
 	"library": [Vector3(34, 21, 107), Vector3(0, 12, -9)],

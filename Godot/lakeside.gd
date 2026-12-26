@@ -29,6 +29,13 @@ static func height(m, u, v):
 	var variation = .13*sin(5.*u+v) + .085*sin(6.*v-3.*u)
 	return m[4] * pow(maxf(0., 1.-r), 2.) * (1.+variation) - .035
 
+static func bank_height(x,z):
+	if x<280 or x>650 or z< -730 or z> -455: return 0.
+	var y=0.
+	for m in MOUNDS:
+		y=maxf(y,height(m,(x-m[0])/m[2],(z-m[1])/m[3])-.1)
+	return y
+
 func build(g):
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 1956

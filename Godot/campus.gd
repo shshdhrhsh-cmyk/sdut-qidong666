@@ -183,10 +183,11 @@ func tree(x,z,h=8.0):
 	if abs(x-685)<7 and z< -110 and z> -395:return
 	if abs(x-306)<7 and z< -727:return
 	if abs(x-10)<191 and ((z>0 and abs(Vector2((x-10)/177.,(z-6.)/131.).length()-1.)<.06) or (z< -672 and abs(Vector2((x-10)/177.,(z+672.)/170.).length()-1.)<.05)):return
-	festival.begin(Vector3(x,3,z),"tree")
+	var y=lakeside.bank_height(x,z)
+	festival.begin(Vector3(x,y+3,z),"tree")
 	var kind=[0,1,2,3,3,0,5,6,4].pick_random()
-	grove.plant(x,z,h,kind)
-	block(x,1.65,z,0.47,3.3,0.47)
+	grove.plant(x,z,h,kind,y)
+	block(x,y+1.65,z,0.47,3.3,0.47)
 	festival.current=null
 
 func lamp(x,z):
@@ -650,14 +651,22 @@ func sports():
 		box(462,0.1,z,15.6,0.02,27.6,"51899d")
 		oval(462,0.12,z,4,0.03,4,"c4654c")
 		box(462,0.14,z,16,0.02,0.17,WALL)
-	for j in range(98):
-		var a=TAU*j/98
-		if abs(493+cos(a)*171-506)<8 or absf(-560+sin(a)*121+557)<5: continue
-		tree(493+cos(a)*171,-560+sin(a)*121,randf_range(6,11))
 	for v in [[500,-556,115,79],[555,-511,58,59],[580,-588,52,44],[398,-570,77,34],[318,-588,57,16]]:
 		water_zones.append(v)
 		oval(v[0],0.03,v[1],v[2]*2+12,0.05,v[3]*2+12,WALK)
 		oval(v[0],0.07,v[1],v[2]*2,0.04,v[3]*2,WATER)
+	var bank_index=0
+	for j in range(98):
+		var a=TAU*j/98
+		var x=493+cos(a)*171
+		var z=-560+sin(a)*121
+		if abs(x-506)<8 or absf(z+557)<5: continue
+		# The west arm of the lake extends beyond the original oval tree belt.
+		if wet(Vector3(x,0,z)):
+			x=274.+bank_index*9.
+			z=-609.-sin(bank_index*.7)*3.
+			bank_index+=1
+		tree(x,z,randf_range(6,11))
 	for i in 150:
 		oval(randf_range(433,564),0.099,randf_range(-602,-500),randf_range(1,6),0.013,0.082,"629193",3)
 	box(506,0.11,-444,9,0.2,70,"ab7850")

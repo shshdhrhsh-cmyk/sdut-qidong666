@@ -53,6 +53,9 @@ func run():
 	for i in game.SPAWNS.size():
 		game.warp(i)
 		check(not game.wet(game.player.position), "Dry spawn "+str(i))
+	for group in game.grove.flora.values():
+		for tree in group:
+			check(not game.wet(tree.origin), "Tree in water at "+str(tree.origin))
 	press(KEY_1)
 	check(game.place==0, "Library shortcut")
 	press(KEY_M)
