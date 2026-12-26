@@ -1,0 +1,196 @@
+extends RefCounted
+var cells={}
+var pending=[]
+var cursor=0
+var serial=0
+var cols={}
+func pump(g):
+	var until=Time.get_ticks_usec()+1800
+	while cursor<pending.size():
+		var job=pending[cursor]
+		var rows=job[0]
+		while job[1]<rows.size():
+			var row=rows[job[1]]
+			job[1]+=1
+			if job[2].intersects(row[4]) and row[6]!=job[5]:
+				row[6]=job[5]
+				cut(g,row,job[3],job[4])
+			if job[1]%8==0 and Time.get_ticks_usec()>=until:return
+		cursor+=1
+	pending.clear()
+	cursor=0
+var signs=[]
+var hidden=[]
+var repairs={}
+var count=0
+func add(tr,mm,id,col=null):
+	var s=tr.basis.get_scale().abs()
+	if tr.origin.y<.24 or absf(tr.origin.x)>1280 or s.length()>300 or s.x*s.y*s.z<.00001:return
+	var region=tr*AABB(Vector3.ONE*-.5,Vector3.ONE)
+	var row=[tr,mm,id,col,region,Vector2i(mm.get_instance_id() if mm else col.get_instance_id(),id),0]
+	var grid=cols if col else cells
+	for x in range(floori(region.position.x/12.),floori(region.end.x/12.)+1):
+		for z in range(floori(region.position.z/12.),floori(region.end.z/12.)+1):
+			var k=Vector2i(x,z)
+			if not grid.has(k):grid[k]=[]
+			grid[k].append(row)
+func subtract(box,hole,out):
+	if not box.intersects(hole):
+		out.append(box)
+		return
+	var a=box.position
+	var b=box.end
+	for i in [0,1,2]:
+		if hole.position[i]>a[i]:
+			var t=b
+			t[i]=hole.position[i]
+			if t[i]-a[i]>.012:out.append(AABB(a,t-a))
+			a[i]=hole.position[i]
+		if hole.end[i]<b[i]:
+			var t=a
+			t[i]=hole.end[i]
+			if b[i]-t[i]>.012:out.append(AABB(t,b-t))
+			b[i]=hole.end[i]
+func cut(g,row,point,power):
+	var tr=row[0]
+	var mm=row[1]
+	var col=row[3]
+	var key=row[5]
+	if repairs.has(key) and repairs[key][1].is_empty():return false
+	var size=tr.basis.get_scale().abs()
+	var frame=Transform3D(tr.basis.orthonormalized(),tr.origin)
+	var local=frame.inverse()*point.snapped(Vector3.ONE*1.5)
+	var radius=Vector3(5.2,4.35,5.2)*power
+	if power<0:radius=Vector3(-power,33.,-power)
+	var hole=AABB(local-radius,radius*2.)
+	var data=repairs.get(key,[row,[AABB(size*-.5,size)],[]])
+	var pieces=[]
+	var touched=false
+	for box in data[1]:
+		if box.intersects(hole):
+			touched=true
+			if col or mm.mesh is BoxMesh:
+				if hole.encloses(box):continue
+				if power<0:
+					subtract(box,hole,pieces)
+					continue
+				var half=radius*Vector3(1.,.72,1.)
+				var core=AABB(local-half,2.*half)
+				var rim=radius*Vector3(.74,1.,.74)
+				var top=AABB(local-rim,2.*rim)
+				var split=[]
+				subtract(box,core,split)
+				for sub in split:subtract(sub,top,pieces)
+		else:pieces.append(box)
+	if not touched:return false
+	if col and not repairs.has(key):col.disabled=true
+	elif not col and not repairs.has(key):
+		var off=tr
+		off.origin.y=-500.
+		mm.set_instance_transform(row[2],off)
+	while data[2].size()>pieces.size():
+		var old=data[2].pop_back()
+		if col:old.disabled=true
+		else:old.visible=false
+		old.queue_free()
+	var prior=data[1]
+	data[1]=pieces
+	repairs[key]=data
+	for i in pieces.size():
+		var box=pieces[i]
+		var node
+		if i<data[2].size():
+			if prior[i]==box:continue
+			node=data[2][i]
+		else:
+			if col:
+				node=CollisionShape3D.new()
+				node.shape=BoxShape3D.new()
+				if data.size()==3:
+					var body=StaticBody3D.new()
+					g.add_child(body)
+					data.append(body)
+				data[3].add_child(node)
+			else:
+				node=MeshInstance3D.new()
+				node.mesh=mm.mesh
+				g.add_child(node)
+			data[2].append(node)
+		if col:
+			node.shape.size=box.size
+			node.transform=frame*Transform3D(Basis.IDENTITY,box.get_center())
+		else:node.transform=frame*Transform3D(Basis.IDENTITY.scaled(box.size),box.get_center())
+	return true
+func blast(f,at,kind=9,normal=Vector3.UP):
+	var power=1.48 if kind==12 else 1.
+	var g=f.g
+	var r=7.5*power
+	var near=AABB(at-Vector3.ONE*r,Vector3.ONE*2.*r)
+	serial+=1
+	var broken=false
+	for x in range(floori(near.position.x/12.),floori(near.end.x/12.)+1):
+		for z in range(floori(near.position.z/12.),floori(near.end.z/12.)+1):
+			var k=Vector2i(x,z)
+			if cells.has(k):pending.append([cells[k],0,near,at,power,serial])
+			for row in cols.get(k,[]):
+				if row[6]==serial or not near.intersects(row[4]):continue
+				row[6]=serial
+				if cut(g,row,at,power):broken=true
+	for l in signs:
+		if l.visible and l.position.distance_to(at)<6.:
+			hidden.append(l)
+			l.visible=false
+	for o in f.visitors.duplicate():
+		if o.pos.distance_to(at)<7.*power:f.collect(o)
+	if broken:count+=1
+	f.effects.hit(g,at,power,normal)
+	if broken and kind==9:g.message("墙体破坏   ·   继续射击可打通楼体   ·   F7 修复")
+func reset(g):
+	pending.clear()
+	cursor=0
+	var inside=false
+	for data in repairs.values():
+		var row=data[0]
+		if row[3]:
+			if row[4].grow(.55).has_point(g.player.position+Vector3.UP):inside=true
+			row[3].disabled=false
+		else:row[1].set_instance_transform(row[2],row[0])
+		if data.size()>3:data[3].queue_free()
+		for n in data[2]:
+			if row[3]:n.disabled=true
+			else:n.visible=false
+			n.queue_free()
+	for l in hidden:l.visible=true
+	hidden.clear()
+	repairs.clear()
+	count=0
+	if inside:g.warp(g.place)
+
+
+
+# Reuse the repair ledger and budgeted mesh queue. Only collision cuts run immediately.
+func crush(f,ground,r):
+	var center=ground+Vector3.UP*28.
+	var half=Vector3(r,33.,r)
+	var near=AABB(center-half,half*2.)
+	serial+=1
+	var broken=false
+	var impact=ground
+	for x in range(floori(near.position.x/12.),floori(near.end.x/12.)+1):
+		for z in range(floori(near.position.z/12.),floori(near.end.z/12.)+1):
+			var k=Vector2i(x,z)
+			if cells.has(k):pending.append([cells[k],0,near,center,-r,serial])
+			for row in cols.get(k,[]):
+				if row[6]==serial or not near.intersects(row[4]):continue
+				row[6]=serial
+				if cut(f.g,row,center,-r):
+					impact=near.intersection(row[4]).get_center()
+					broken=true
+	for l in signs:
+		if l.visible and near.has_point(l.position):
+			hidden.append(l)
+			l.visible=false
+	if broken:
+		count+=1
+		f.effects.hit(f.g,impact,1.48,Vector3.UP)
+
