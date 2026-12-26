@@ -76,7 +76,15 @@ func run():
 	press(KEY_0)
 	press(KEY_N)
 	check(game.guiding, "Guided walk")
-	for i in 4:press(KEY_T)
+	for i in 4:
+		press(KEY_T)
+		check(game.time_id==(i+2)%4,"Time preset "+str(i))
+	for expected in [1,2,0]:
+		press(KEY_G)
+		check(game.climate==expected,"Weather preset "+str(expected))
+	for reduced in [true,false]:
+		press(KEY_C)
+		check(game.reduced==reduced,"Detail mode")
 	game.set_physics_process(false)
 	game.set_process(false)
 	check(game.wet(Vector3(578,0,-557)), "Lake outside bridge")

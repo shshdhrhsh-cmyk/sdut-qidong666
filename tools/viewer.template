@@ -76,11 +76,14 @@ const views=[
   ['实验楼',15,52,-225,75,16,-343],
   ['23/24 公寓',-341,77,-423,-370,19,-551],
   ['休读区',-380,33,-571,-434,3,-615],
-  ['第二体育场',451,60,-182,347,5,-263]
+  ['第二体育场',451,60,-182,347,5,-263],
+  ['湖畔长廊',405,14,-445,438,3,-432]
 ];
-let current=-1;
+let current=-1, framed=false;
+controls.addEventListener('start',()=>{framed=false});
 function go(index){
   current=index;
+  framed=true;
   const [name,x,y,z,u,h,v]=views[index];
   document.querySelectorAll('nav button').forEach((button,i)=>{
     button.classList.toggle('active',i===index);
@@ -100,7 +103,7 @@ function resize(){
   r.setSize(innerWidth,innerHeight);
   cam.aspect=innerWidth/innerHeight;
   cam.updateProjectionMatrix();
-  if(current===1)go(1);
+  if(framed)go(current);
   else schedule();
 }
 window.addEventListener('resize',resize);

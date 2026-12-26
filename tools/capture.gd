@@ -15,7 +15,10 @@ const VIEWS = {
 	"housing": [Vector3(-320, 30, -922), Vector3(-340, 8, -1006)],
 	"laboratory": [Vector3(13, 39, -265), Vector3(73, 16, -342)],
 	"apartments": [Vector3(-354, 59, -467), Vector3(-377, 22, -551)],
-	"reading": [Vector3(-391, 26, -574), Vector3(-431, 3, -616)]
+	"reading": [Vector3(-391, 26, -574), Vector3(-431, 3, -616)],
+	"evening": [Vector3(34, 14, 63), Vector3(0, 11, -9), 20.6, 0],
+	"snow": [Vector3(571, 7, -540), Vector3(534, 2, -552), 10., 2],
+	"rain": [Vector3(710, 5.5, 349), Vector3(710, 9, 310), 17.3, 1]
 }
 
 func _initialize():
@@ -37,6 +40,11 @@ func shoot():
 		if OS.get_cmdline_user_args().size()>1 and key not in OS.get_cmdline_user_args().slice(1): continue
 		stage.cam.position = VIEWS[key][0]
 		stage.cam.look_at(VIEWS[key][1])
+		if VIEWS[key].size()>2:
+			stage.photomode = true
+			stage.light_hour = VIEWS[key][2]
+			stage.change_weather(VIEWS[key][3])
+			stage.step_sky(.1)
 		for i in 2:
 			await RenderingServer.frame_post_draw
 		print("Geometry ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))

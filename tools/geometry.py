@@ -109,3 +109,47 @@ def signs():
                     scale = 1+w*.58/length
                     basis = [[u*scale,v*scale,0],[-v*w/length,u*w/length,0],[0,0,.11]]
                     yield [*((a+b)*.5), depth], basis, 0xe12b42 if char=="♥" else tint
+
+
+def pavilion():
+    """Small original octagonal pavilion for the static scene, facing the promenade."""
+    origin = np.array([435.,0.,-432.])
+    angle = np.pi/8 - np.arange(8)*np.pi/4
+    radial = np.column_stack([np.cos(angle),np.zeros(8),np.sin(angle)])
+    red, slate, stone = 0x9d4331, 0x334c62, 0xd6ccbc
+
+    def pillar(center, width, height, color, segments=8):
+        v,n,f = cylinder(segments)
+        return v*[width,height,width]+center+origin,n,f,color
+
+    yield pillar([0,.14,0],10.1,.28,stone)
+    for j, direction in enumerate(radial):
+        yield pillar(direction*4.08+[0,2.29,0],.38,4.22,red)
+        yield pillar(direction*4.08+[0,.51,0],.59,.55,stone)
+        yield pillar(direction*4.08+[0,4.05,0],.74,.55,0x426b6f)
+        nxt = radial[(j+1)%8]
+        side = unit(nxt-direction)
+        mid = unit(nxt+direction)
+        v,n,f = box()
+        basis = np.array([side,[0,1,0],mid])
+        yield (v*[3.23,.46,.36])@basis+mid*3.77+[0,4.34,0]+origin,n@basis,f,red
+        if j%2:
+            for y in [.62,1.21]:
+                yield (v*[3.2,.15,.18])@basis+mid*3.77+[0,y,0]+origin,n@basis,f,red
+
+    # Radial slope and corner lift vary independently along each eave.
+    rings = []
+    t = np.arange(6)[:,None]/6
+    rays = ((1-t)*radial[:,None,:]+t*np.roll(radial,-1,axis=0)[:,None,:]).reshape(-1,3)
+    for radius,y,lift in [(5.96,4.26,.85),(6.04,4.51,.85),(4.4,4.86,.47),
+                           (2.67,5.37,.2),(1.43,6.,.06),(.16,7.4,0.)]:
+        points = rays*radius
+        points[:,1] = y+np.tile(lift*(t[:,0]*2-1)**2,8)
+        rings.append(points)
+    for i,(outer,inner) in enumerate(zip(rings,rings[1:])):
+        v = np.stack([outer,np.roll(outer,-1,axis=0),np.roll(inner,-1,axis=0),inner],axis=1)
+        n = unit(np.cross(v[:,1]-v[:,0],v[:,3]-v[:,0]))
+        f = np.arange(len(v))[:,None,None]*4+np.array([[0,1,2],[0,2,3]])
+        yield v.reshape(-1,3)+origin,n.repeat(4,axis=0),f.reshape(-1,3),slate if i else 0x497b83
+    yield pillar([0,4.47,0],10.7,.09,slate)
+    yield pillar([0,7.52,0],.49,.69,0xd8a34e)

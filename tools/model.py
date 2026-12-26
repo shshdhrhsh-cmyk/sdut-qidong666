@@ -7,7 +7,7 @@ import struct
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from geometry import box, cylinder, crown, rgb, signs, trees, unit
+from geometry import box, cylinder, crown, rgb, signs, trees, unit, pavilion
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT/'build'
@@ -244,6 +244,8 @@ def build():
     kind, color, pos, basis = batches()
     model.materials(lightmap(kind,pos,basis),watermap(kind,color,pos,basis))
     terrain(model)
+    for v,n,f,tone in pavilion():
+        model.add((area_name(6),0),v,n,np.tile(rgb(tone),(len(v),1)),f)
     model.add(('西校区',2),np.array([[-765,-.018,-1150],[1305,-.018,-1150],
                                    [1305,-.018,390],[-765,-.018,390]]),
               np.tile([0.,1.,0.],(4,1)),np.tile(rgb(0x88a962),(4,1)),np.array([[0,2,1],[0,3,2]]))
