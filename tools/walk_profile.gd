@@ -8,10 +8,21 @@ func _initialize():
 func run():
 	var started = Time.get_ticks_usec()
 	var game = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
-	game.test = "walk_profile"
 	root.add_child(game)
 	var ready_us = Time.get_ticks_usec() - started
+	# A real main-scene loop at rest, before isolating the ambient animation cost.
+	# Fixed simulation steps, measured with the monotonic wall clock.
+	game.warp(0)
+	for i in 60:
+		await process_frame
+	var loop_times: Array[int] = []
+	for i in 240:
+		var begin = Time.get_ticks_usec()
+		await process_frame
+		loop_times.append(Time.get_ticks_usec() - begin)
+	loop_times.sort()
 	game.process_mode = Node.PROCESS_MODE_DISABLED
+	game.cat_time = 0.0
 	var unique = {}
 	var instances = 0
 	for character in game.actors + game.companions:
@@ -36,6 +47,7 @@ func run():
 				poses.append(person[0].position.snapped(Vector3.ONE * 0.001))
 	timings.sort()
 	print("PROFILE ", JSON.stringify({
+		"idle_loop_us_p50": loop_times[119], "idle_loop_us_p95": loop_times[227],
 		"ready_ms": ready_us / 1000.0, "animation_us_per_tick": timings[45] / 60.0,
 		"character_parts": instances, "character_meshes": unique.size(),
 		"planting": snapshot, "poses": hash(poses),

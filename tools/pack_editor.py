@@ -11,6 +11,7 @@ FILES = (
     "Godot/",
     "docs/phase2/PLAY.md",
     "tools/toy_test.gd",
+    "tools/compare_walk.py",
     "tools/walk_profile.gd",
     "tools/walk_test.gd",
     "tools/walk_views.gd",
