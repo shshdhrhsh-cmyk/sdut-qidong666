@@ -2,10 +2,10 @@ extends RefCounted
 # Approximate landscaped mounds, measured in the existing local metre grid.
 # Keep the pedestrian ring, courts, Qingnian Road and west bridge clear.
 const MOUNDS = [
-	[334., -490., 49., 33., 9.8],
-	[358., -646., 39., 30., 6.8],
-	[482., -694., 65., 35., 10.8],
-	[575., -685., 51., 28., 6.4],
+	[334., -508., 56., 40., 9.8],
+	[350., -639., 46., 31., 6.8],
+	[479., -679., 63., 41., 10.8],
+	[583., -681., 45., 29., 6.4],
 	[635., -508., 14., 27., 3.5],
 	[531., -552., 19., 14., 1.85],
 ]
@@ -27,6 +27,12 @@ static func dry(p: Vector2) -> bool:
 static func height(m, u, v):
 	var r = u*u + v*v
 	var variation = .13*sin(5.*u+v) + .085*sin(6.*v-3.*u)
+	if m[0]!=531.:
+		# Warp the interior but preserve the exact zero-height footprint.
+		var blend=maxf(0.,1.-r)
+		var axis=sin(m[0]*.135)
+		r=pow(u+blend*(.16*axis+.09*sin(v*4.)),2.) + pow(v+blend*.14*sin(u*4.+axis),2.)
+		variation+=.095*sin(8.*v+3.*u+axis)*cos(5.*u)
 	return m[4] * pow(maxf(0., 1.-r), 2.) * (1.+variation) - .035
 
 static func bank_height(x,z):
@@ -93,6 +99,19 @@ func build(g):
 	for q in [Vector2(-.43,.33), Vector2(-.19,-.48), Vector2(.16,.52),Vector2(-.68,-.08)]:
 		var y = height(MOUNDS[-1],q.x,q.y)
 		g.grove.plant(ISLAND.x+q.x*19.,ISLAND.y+q.y*14.,rng.randf_range(6.,9.5),rng.randi_range(0,3),y-.1)
+	# Scattered reed beds trace the shallow western inlet.
+	for i in range(26):
+		var x=271.+i*4.7
+		var z=-610.
+		while z< -544 and not g.wet(Vector3(x,0,z)):z+=.55
+		if z>=-544 or i%7 in [3,4]:continue
+		for j in 8:
+			var px=x+rng.randf_range(-1.25,1.25)
+			var pz=z+rng.randf_range(1.,3.2)
+			if not g.wet(Vector3(px,0,pz)):continue
+			var h=rng.randf_range(1.12,1.86)
+			g.oval(px,.13+h*.5,pz,.25,h,.23,["738844","889453","668048"][j%3],2)
+			if j%3==0:g.oval(px,h+.12,pz,.11,.37,.1,"956541",3)
 	build_bridge(g)
 
 func build_bridge(g):

@@ -121,10 +121,15 @@ func cut(g,row,point,power):
 			node.transform=frame*Transform3D(Basis.IDENTITY,box.get_center())
 		else:node.transform=frame*Transform3D(Basis.IDENTITY.scaled(box.size),box.get_center())
 	return true
-func blast(f,at,kind=9,normal=Vector3.UP):
-	var power=1.48 if kind==12 else 1.
+func blast(f,at,kind=9,normal=Vector3.UP,show_fx=true):
+	var power=1.
+	match kind:
+		12:power=1.48
+		13:power=.84
+		14:power=1.12
 	var g=f.g
 	var r=7.5*power
+	f.timber.area(f,at,5.8*power)
 	var near=AABB(at-Vector3.ONE*r,Vector3.ONE*2.*r)
 	serial+=1
 	var broken=false
@@ -137,14 +142,15 @@ func blast(f,at,kind=9,normal=Vector3.UP):
 				row[6]=serial
 				if cut(g,row,at,power):broken=true
 	for l in signs:
-		if l.visible and l.position.distance_to(at)<6.:
+		if l.visible and l.position.distance_to(at)<6.*power:
 			hidden.append(l)
 			l.visible=false
 	for o in f.visitors.duplicate():
 		if o.pos.distance_to(at)<7.*power:f.collect(o)
 	if broken:count+=1
-	f.effects.hit(g,at,power,normal)
+	if show_fx and (kind!=14 or broken):f.effects.hit(g,at,power,normal)
 	if broken and kind==9:g.message("墙体破坏   ·   继续射击可打通楼体   ·   F7 修复")
+	return broken
 func reset(g):
 	pending.clear()
 	cursor=0
@@ -170,6 +176,7 @@ func reset(g):
 
 # Reuse the repair ledger and budgeted mesh queue. Only collision cuts run immediately.
 func crush(f,ground,r):
+	f.timber.area(f,ground,r)
 	var center=ground+Vector3.UP*28.
 	var half=Vector3(r,33.,r)
 	var near=AABB(center-half,half*2.)

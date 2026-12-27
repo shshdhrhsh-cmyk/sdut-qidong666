@@ -76,6 +76,16 @@ func flash(p,r):
 	push(0,p,Vector3.ZERO,Vector3.ONE*r,.135,2.)
 func smoke(p,r,life):
 	push(0,p,Vector3(0,.83,0),Vector3.ONE*r,life,1.)
+func leaves(at,center,height):
+	# Reuse the existing fragment pool. Negative material IDs are leaves and wood.
+	var root=center-Vector3.UP*3.
+	for i in 16:
+		var dir=Vector3(cos(i*2.4),0.,sin(i*2.4))
+		var leaf=i<11
+		var p=root+Vector3.UP*height*rng.randf_range(.43,.76)+dir*rng.randf_range(.12,1.35) if leaf else at
+		var scale=Vector3(.41,.08,.24) if leaf else Vector3(.18,.44,.15)
+		var v=dir*rng.randf_range(.6,4.4)+Vector3.UP*rng.randf_range(1.,4.7)
+		push(1,p,v,scale*rng.randf_range(.6,1.4),1.62 if leaf else .88,-1. if leaf else -2.)
 func hit(g,p,power,normal):
 	if normal.length()>.9:scorch(g,p,normal,power)
 	var at=p+normal*.76

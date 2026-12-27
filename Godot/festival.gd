@@ -18,6 +18,8 @@ var barrels
 var safe=false
 var effects=preload("res://effects.gd").new()
 var breach=preload("res://breach.gd").new()
+var timber=preload("res://timber.gd").new()
+var small_props=[]
 var g
 var rng=RandomNumberGenerator.new()
 var gear=-1
@@ -37,6 +39,9 @@ var old_zoom=6.
 var mats={}
 func setup(game):
 	g=game
+	timber.setup(objects)
+	for item in objects:
+		if item.kind!="tree":small_props.append(item)
 	rng.randomize()
 	rig=group(g.player)
 	ball_mesh.radial_segments=16
@@ -151,7 +156,7 @@ func equip(i):
 			part(prop,Vector3.ZERO,Vector3(.4,.4,.4),COLORS[4],true)
 	g.message(ITEMS[i][0]+"   "+ITEMS[i][1])
 func usable():
-	return g.indoor=="" and not g.riding and not g.seated and not g.carried.visible and g.shop.factor==1. and g.shop.move<0
+	return not g.guardian.flying and g.indoor=="" and not g.riding and not g.seated and not g.carried.visible and g.shop.factor==1. and g.shop.move<0
 func handle(e):
 	if g.manual or g.overview or g.photomode:return false
 	if not (e is InputEventKey and e.pressed and not e.echo):return false
@@ -249,7 +254,7 @@ func loot():
 		var i=choices[rng.randi_range(0,1)] if first and choices.has(0) and choices.has(1) else (choices[0] if first and choices[0]<2 else choices[rng.randi_range(0,choices.size()-1)])
 		s.owned[i+6]=1
 		msg=ITEMS[i][0]
-		if gear<0 and i<2:equip(i)
+		if gear<0 and i<2 and not g.guardian.active:equip(i)
 	else:
 		bonus+=25
 		s.cd.fill(0.)
@@ -270,6 +275,7 @@ func loot():
 		targets.append(t)
 func tick(dt):
 	if g.manual or g.overview or g.photomode:return
+	g.belt.flush_shade(dt)
 	effects.step(dt)
 	breach.pump(g)
 	age+=dt
@@ -305,10 +311,14 @@ func tick(dt):
 		var end=a+b[1]*dt
 		var hit=ray(a,end)
 		if hit:end=hit.position
+		var wood=timber.trace(a,end,.15 if b[3]>=9 else .04)
+		if wood:
+			end=wood.position
+			hit={}
 		if b[3]>=9 and a.distance_to(g.cam.position)<145. and (b[3]==9 or rng.randf()<.24):effects.smoke(a,.66 if b[3]!=9 else 1.08,.34)
 		b[0].position=end
 		b[2]-=dt
-		if impact(a,end,b[3],hit):b[2]=0.
+		if impact(a,end,b[3]):b[2]=0.
 		for t in targets:
 			if b[2]<=0.:break
 			if Geometry3D.get_closest_point_to_segment(t.position,a,end).distance_to(t.position)<1.:
@@ -326,10 +336,20 @@ func tick(dt):
 				t.queue_free()
 				b[2]=0.
 				break
+		if wood and b[2]>0.:
+			timber.fell(self,wood.obj,end)
+			b[2]=0.
 		if hit or b[2]<=0.:
 			if b[3]>=9:breach.blast(self,end,b[3],hit.normal if hit else -b[1].normalized())
 			b[0].queue_free()
 			shots.remove_at(n)
+func tree_aim(origin,aim):
+	var forward=-g.cam.global_basis.z
+	var eye=g.cam.position
+	var start=eye+forward*maxf(0.,(origin-eye).dot(forward))
+	if (aim-start).dot(forward)<=0.:return aim
+	var wood=timber.trace(start,aim)
+	return wood.position if wood else aim
 func trigger(left,right,dt):
 	if safe:return
 	if barrels and left:barrels.rotation.z+=dt*24.
@@ -351,10 +371,10 @@ func trigger(left,right,dt):
 		if left and fire<=0.:
 			side=-side
 			origin=g.player.position+Vector3(1.96*side,.52,-1.79).rotated(Vector3.UP,rig.rotation.y)
-			shell(origin,(target-origin).normalized()*202.,11)
+			shell(origin,(tree_aim(origin,target)-origin).normalized()*202.,11)
 			fire=.12
 	else:
-		var forward=(target-origin).normalized()
+		var forward=(tree_aim(origin,target)-origin).normalized()
 		if right and secondary<=0.:
 			for i in range(-2,3):shell(origin,forward.rotated(g.cam.global_basis.y,i*.094)*146.,10)
 			secondary=1.12
@@ -387,6 +407,7 @@ func shoot():
 		if off.dot(dir)>0. and off.cross(dir).length()<1.1 and off.length()<closest:
 			closest=off.length()
 			aim=t.position
+	aim=tree_aim(origin,aim)
 	for j in range(-2,3) if gear==1 else [0]:
 		var ball=part(g,origin,Vector3.ONE*.32,COLORS[j+2] if gear==1 else COLORS[gear],true)
 		if gear==9:
@@ -404,7 +425,7 @@ func draw(w,h):
 		var local=diff.rotated(Vector3.UP,-g.yaw)
 		var side="前方" if absf(local.x)<-local.z*.32 else ("向左" if local.x<0 else "向右")
 		txt=("降落中" if landing else "补给箱")+"   %s  %d m"%[side,diff.length()]
-		if not landing and diff.length()<4.5:txt="E   拆开补给箱"
+		if not g.guardian.flying and not landing and diff.length()<4.5:txt="E   拆开补给箱"
 		var at=crate.position+Vector3.UP*2.3
 		if not g.cam.is_position_behind(at):
 			var pt=g.cam.unproject_position(at)
@@ -412,7 +433,7 @@ func draw(w,h):
 	g.panel(25,228,279,98,"102a35e8")
 	g.label(txt,43,256,18,"ffda82")
 	g.label("Tab → B  装备商店" if gear<0 else ITEMS[gear][0]+"   Q 收起",43,285,17,"87efdc")
-	g.label(["左键连发  ·  气球 +5","左键散射  ·  气球 +5","Shift 加速","空格升 / Ctrl 降","左键吸取 / 再按抛出","","左键消除 · F7 还原","按住左键高速连发","右键开镜 · 左键射击","左键轰击   ·   F7 修复","左键连发   ·   右键齐射"][gear] if gear>=0 else "F9 火箭筒 · F10 连发炮",43,311,15)
+	g.label(["左键连发  ·  气球 +5","左键散射  ·  气球 +5","Shift 加速","空格升 / Ctrl 降","左键吸取 / 再按抛出","","左键消除 · F7 还原","按住左键高速连发","右键开镜 · 左键射击","左键轰击   ·   F7 修复","左键连发   ·   右键齐射"][gear] if gear>=0 else ("V 切换视角 · Q 收起装备" if g.guardian.active else "F9 火箭筒 · F10 连发炮"),43,311,15)
 	if gear in [3,10]:
 		g.panel(w*.5-192,h-207,384,42,"102a35e8")
 		g.label("左键  双翼连发     右键  向下投弹" if gear==3 else "左键  连发     右键  五弹齐射",w*.5-146,h-180,18,"ffefb8")
@@ -456,6 +477,7 @@ func shift(o,p,hide=false):
 	if not o.has("dirty"):
 		o.dirty=true
 		changed.append(o)
+	if o.kind=="tree":timber.relocate(g,o,p,hide)
 	o.pos=p
 	o.gone=hide
 	var delta=p-o.base
@@ -467,7 +489,10 @@ func shift(o,p,hide=false):
 	for row in o.parts:
 		var tr=row[2]
 		tr.origin+=delta
-		if hide:tr.origin.y=-400.
+		if hide and o.kind=="tree":
+			# Keep the shared MultiMesh bounds local so adjacent trees retain their near LOD and shadows.
+			tr=Transform3D(Basis.from_scale(Vector3.ONE*.001),Vector3(o.base.x,-1.,o.base.z))
+		elif hide:tr.origin.y=-400.
 		row[0].set_instance_transform(row[1],tr)
 	for col in o.cols:
 		if not col.has_meta("initial"):col.set_meta("initial",col.position)
@@ -475,10 +500,9 @@ func shift(o,p,hide=false):
 		col.position=col.get_meta("initial")+delta
 func restore_all():
 	safe=true
-	for j in range(shots.size()-1,-1,-1):
-		if shots[j][3]>=9:
-			shots[j][0].queue_free()
-			shots.remove_at(j)
+	# A round in flight can now fell a just-restored tree.
+	for shot in shots:shot[0].queue_free()
+	shots.clear()
 	effects.step(5.)
 	breach.reset(g)
 	held=null
@@ -487,7 +511,8 @@ func restore_all():
 		shift(o,o.base)
 		o.erase("dirty")
 	changed.clear()
-	g.message("建筑与校园物件已恢复")
+	g.belt.flush_shade(0.,true)
+	g.message("树木、建筑与校园物件已恢复")
 func build_pack():
 	pack=group(g.player)
 	pack.visible=false
@@ -567,7 +592,14 @@ func aimed(props,limit):
 	var start=g.cam.position
 	var dir=-g.cam.global_basis.z
 	var best=null
-	for pool in [visitors,objects] if props else [visitors]:
+	if props:
+		var stop=start+dir*limit
+		var wall=ray(start,stop)
+		var wood=timber.trace(start,wall.position if wall else stop,.16)
+		if wood:
+			best=wood.obj
+			limit=start.distance_to(wood.position)
+	for pool in [visitors,small_props] if props else [visitors]:
 		for o in pool:
 			if o.gone or o==held:continue
 			if o.pos.distance_squared_to(start)>limit*limit+20.:continue
@@ -600,7 +632,7 @@ func release_item(launch):
 		o.vel=-g.cam.global_basis.z*46.+Vector3.UP*8.
 		flying.append(o)
 	elif not o.has("node"):shift(o,o.base)
-func impact(a,b,kind,wall):
+func impact(a,b,kind):
 	var selected=null
 	var nearest=INF
 	for o in visitors:
@@ -609,7 +641,7 @@ func impact(a,b,kind,wall):
 			nearest=a.distance_to(pt)
 			selected=o
 	if kind==6:
-		for o in objects:
+		for o in small_props:
 			if o.gone or o==held or o.pos.distance_squared_to(a)>pow(a.distance_to(b)+7.,2):continue
 			var pt=Geometry3D.get_closest_point_to_segment(o.pos,a,b)
 			var gap=pt-o.pos

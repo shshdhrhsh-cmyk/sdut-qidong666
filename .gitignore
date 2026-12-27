@@ -1,4 +1,11 @@
 Godot/.godot/
-Godot/art/
 __pycache__/
 build/
+windows/
+shots/
+Photos/
+Shop.cfg
+Travel.cfg
+*.exe
+*.pck
+.env

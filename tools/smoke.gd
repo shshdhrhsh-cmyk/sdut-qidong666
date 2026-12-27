@@ -53,9 +53,8 @@ func run():
 	for i in game.SPAWNS.size():
 		game.warp(i)
 		check(not game.wet(game.player.position), "Dry spawn "+str(i))
-	for group in game.grove.flora.values():
-		for tree in group:
-			check(not game.wet(tree.origin), "Tree in water at "+str(tree.origin))
+	for obj in game.festival.objects:
+		if obj.kind=="tree":check(not game.wet(obj.base),"Tree in water at "+str(obj.base))
 	press(KEY_1)
 	check(game.place==0, "Library shortcut")
 	press(KEY_M)
@@ -101,6 +100,14 @@ func run():
 	await traverse([Vector2(-359,-663),Vector2(-359,-418)])
 	await traverse([Vector2(-490,-612),Vector2(-359,-612)])
 	await traverse([Vector2(370,-133),Vector2(370,-176),Vector2(318,-176),Vector2(318,-240),Vector2(455,-240)])
+	await traverse([Vector2(370,69),Vector2(370,7)])
+	await traverse([Vector2(944,138),Vector2(944,193)])
+	await traverse([Vector2(563,-109),Vector2(592,-82)])
+	await traverse([Vector2(627,-202),Vector2(774,-202)])
+	for side in [-1,1]:
+		await traverse([Vector2(side*16,-245),Vector2(side*69,-245)])
+		await traverse([Vector2(side*132,-497),Vector2(side*54,-497)])
+		await traverse([Vector2(side*132,-581),Vector2(side*54,-581)])
 	await traverse(game.WALK_POINTS)
 	print("Campus checks completed, failures: ",errors.size())
 	quit(0 if errors.is_empty() else 1)

@@ -27,5 +27,9 @@ void vertex(){
  MODELVIEW_NORMAL_MATRIX=mat3(1.);
  tint=k>1.5?vec3(.91,.23,.03):mix(vec3(.082,.054,.041),vec3(.56,.43,.31),fract(s*7.));
  hot=k>1.5?3.5*fade:max(0.,.47-t*2.);
+ if(k<-.5){
+  hot=0.;
+  tint=k< -1.5 ? vec3(.31,.14,.044) : mix(vec3(.053,.16,.023),vec3(.46,.57,.072),fract(s*3.));
+ }
 }
 void fragment(){ALBEDO=tint;EMISSION=hot*vec3(1.,.32,.036);}

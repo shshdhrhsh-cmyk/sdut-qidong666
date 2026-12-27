@@ -1,6 +1,7 @@
 shader_type spatial;
 uniform vec4 tone:source_color;
 uniform int mode;
+uniform sampler2D woodland : hint_default_black,filter_linear_mipmap,repeat_disable;
 uniform float afterglow=0.;
 uniform float rain=0.;
 uniform float winter=0.;
@@ -75,6 +76,8 @@ void fragment(){
 		c*=0.945+0.095*smoothstep(.25,.75,stripe)*mid_detail;
 		// Micro turf crispness up close, organic variation far away
 		c*=.88+.18*turf+near_detail*(blade-.45)*.34;
+		float bed=texture(woodland,(u+vec2(750.,1140.))/vec2(2048.,1536.)).r;
+		c*=mix(vec3(1.),vec3(.34,.46,.31),bed);
 		ROUGHNESS=.94-wet*.18;
 		c=mix(c,vec3(.77,.84,.90),winter*(.78+.18*blot));
 	}else if(mode==3){

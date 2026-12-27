@@ -1,67 +1,66 @@
-# 稷下漫步 · 山东理工大学西校区
+# 稷下漫步 · 山东理工大学西校区 V1.4.1
 
-从 21 号公寓出发，穿过教学区，到逸夫图书馆看弧形立面，或沿稷下湖曲桥走上湖心岛。
+这是当前 Windows 单人版的可编辑工程。请用 **Godot 4.8 stable** 打开 [Godot/project.godot](Godot/project.godot)，等导入结束后按 F5。入口为 [campus.tscn](Godot/campus.tscn)，大部分校园在运行时用脚本生成，编辑器里只显示少量节点是正常现象。
 
-![网页实拍，逸夫图书馆与教学区](preview.png)
+[操作与工程说明](操作与工程说明.txt) · [上一轮建模资料与近似范围](docs/references.md) · [校园俯视图](docs/v141/plan.png)
 
-## 选择入口
+![V1.4.1 稷下湖与周边林带](docs/v141/lake.png)
 
-| 想做什么 | 下载与打开方式 |
+## 给 Dot 的任务
+
+接着这个版本优化校园建筑、材质和环境，保留现有玩法。下面是建议顺序，可根据能找到的实景资料调整。
+
+1. 先运行一次工程，保存图书馆、稷下湖、青年路和林荫步道的同机位截图。先选一处做细节验证，再推广到相似区域。
+2. 优先改善近看重复感明显的楼体。可以从入口台阶、窗框进深、屋檐、墙脚和连廊入手。关注人在路面上看到的比例，也从空中检查屋顶轮廓。只在资料支持时调整楼体朝向、道路和水岸。
+3. 改善路面、草地、岸边和建筑基座的交界，减少材质平铺感和穿插。保持半写实、自然的校园观感，保留主路行道树、较高的外围林带、树冠大小差异和中间的林隙。
+4. 保持流畅模式可用。尽量复用网格和材质，避免为每棵树增加独立物理节点。用同机位、同画质比较修改前后的绘制调用与画面。没有图形设备时，请注明哪些画面未验证。
+5. 交付可编辑工程、简短改动清单、测试结果和同机位前后对比。使用 Git 时从本次交接版本另开工作分支，保留交接版本以便回退。
+
+## 先看这些文件
+
+| 目标 | 文件和注意点 |
 | --- | --- |
-| 直接看校园 | 下载 [双击预览校园.html](双击预览校园.html) 的原始文件，用支持 WebGL 2 和 DecompressionStream 的新版 Chrome 或 Edge 打开。网页自带模型，无需网络。 |
-| 在校园里走动 | 下载并解压 [稷下漫步-开发工程版.zip](稷下漫步-开发工程版.zip)。用 Godot 4.8 stable 导入 `Godot/project.godot`，首次资源导入完成后按 F5。 |
-| 在 Blender 里编辑 | 下载 [SDUT-Campus.glb](SDUT-Campus.glb)，选择「文件 → 导入 → glTF 2.0」，切到「材质预览」查看顶点颜色、地面和水面。 |
-| 保存整套预览 | [稷下漫步-模型分享版.zip](稷下漫步-模型分享版.zip) 包含网页、GLB、说明和 10 张游戏截图。开发工程版还包含游戏源码、角色和音效。 |
+| 校园布局与楼体 | [campus.gd](Godot/campus.gd) 中的 `campus()`、`building()`、`library()`、`landscape()`。改动后检查楼门、重生点、传送、碰撞、楼体破坏与恢复。 |
+| 建筑表面与天空 | [finish.gdshader](Godot/finish.gdshader)、[skydome.gdshader](Godot/skydome.gdshader) 和校园脚本中的材质设置。 |
+| 湖区与植被 | [lakeside.gd](Godot/lakeside.gd)、[greenbelt.gd](Godot/greenbelt.gd)、[canopy.gd](Godot/canopy.gd)、[grove.gd](Godot/grove.gd)。植被密度数据已包含在工程里，运行无需原始卫星图。 |
+| 可破坏物件 | [timber.gd](Godot/timber.gd)、[festival.gd](Godot/festival.gd)、[breach.gd](Godot/breach.gd)、[effects.gd](Godot/effects.gd)。近远两套树模型、阴影和碰撞要同步。 |
+| 角色和玩法 | [naiwa.gd](Godot/naiwa.gd)、[guardian.gd](Godot/guardian.gd)、[shop.gd](Godot/shop.gd) 与 Godot/art。已含游戏模型和音频，无需原始 Blender 文件或转换步骤。 |
 
-网页支持拖动旋转、滚轮缩放和右键平移。触屏可单指旋转、双指缩放和平移。底部有 16 个机位，窄屏可左右滑动。推荐先看「全校俯视」「中轴」「曲桥」「湖畔长廊」和「第二体育场」。
+## 验收与复现
 
-在游戏里用 WASD 移动，鼠标转向。按 M 查看地图，按 0 回到 21 号公寓，按 N 开始日常路线。E 交互，Q 离开室内或座位，B 骑车，P 拍照，T 切换时段，G 切换天气。按 C 可切换流畅模式，F1 可查看完整操作。
+- 按 1、2、5 分别检查逸夫图书馆、南门和稷下湖。走到建筑入口，确认台阶、绿化和路灯没有堵路。按 C 切换画质。
+- 当前有 12,574 棵树、18 台售货机、11 处垃圾站和 707 盏路灯。树干与树冠可命中。检查单棵清除、爆炸范围清除、重力枪移动、隔墙遮挡、F7 恢复和相邻树荫。
+- 检查奶蛙拳脚分次、超级奶蛙、双角色切换、飞行、镭射、冲刺、武器、车辆、商店与随机事件。保持存档兼容。个人存档没有随包提供。
 
-## 这轮更新
-
-- 重新刻画逸夫图书馆的弧形分段、北侧退台和屋顶，细化南门、鸿远楼和大学生艺术中心。调整 6、7 号实验楼和 23、24 号公寓的楼层、立面与连廊。
-- 稷下湖新增 5 处起伏地形、一座有碰撞的湖心岛和折线步桥。修补教学区环路、行人过街处及西侧公寓支路，增加花廊、花坛、座椅和岸边植被。
-- 第二体育场新增双塔主席台、分区看台与跳远区。三个田径场采用分段弯道标线。静态模型独立生成湖亭、树冠、地面阴影和水纹。
-- [查看同机位新旧对照与测试数据](docs/comparison.md) · [查阅校方资料、建模取舍和素材来源](docs/references.md)
-
-这是基于 `2e976fe` 的非官方近似模型，不能用于测绘、工程设计或实地导航。静态模型约 72.8 万个三角形，分为 51 组，原点位于逸夫图书馆附近，1 单位约 1 米。网页和 GLB 使用同一份静态几何，省略了人物、室内场景、部分标牌及小件。游戏中另有动态光照、天气与交互。
-
-## 从 Git 工作区启动
-
-直接使用开发包时无需执行这些命令。克隆仓库后，先在根目录运行下面的命令。原始美术资源保存在开发包内，准备脚本只补齐本地缺失的文件。
+在工程根目录运行以下命令。将 godot 替换为本机 Godot 4.8 可执行文件。前四条可在无窗口环境运行。
 
 ```sh
-python tools/prepare.py
 godot --headless --path Godot --import
-godot --path Godot
-```
-
-主场景是 [campus.tscn](Godot/campus.tscn)。[campus.gd](Godot/campus.gd) 生成建筑、道路和游玩空间，[lakeside.gd](Godot/lakeside.gd) 生成山坡、岛与桥，[grove.gd](Godot/grove.gd) 负责树木批量绘制，[finish.gdshader](Godot/finish.gdshader) 处理材质。
-
-## 重建和检查静态版本
-
-使用 Godot 4.8 stable、Python 3.10 或更新版本、NumPy 和 Pillow。若引擎命令名不同，可将环境变量 `GODOT` 设为可执行文件的绝对路径。下列首条构建命令会恢复资源、导入、执行场景测试，然后导出 GLB 及 HTML。
-
-```sh
-python -m pip install numpy pillow
-python tools/build.py
-```
-
-[导出脚本](tools/snapshot.gd) 读取游戏生成的实例与地形，[模型生成器](tools/model.py) 整理索引、法线、顶点色和内嵌纹理。[网页生成器](tools/viewer.py) 从仓库原有 HTML 复用运行库。修改网页布局时编辑 [viewer.template](tools/viewer.template)。构建输出写入 `build/`，不会覆盖根目录发布文件。
-
-有图形环境时可拍摄固定机位，并把截图打入两个 ZIP。将示例中的路径换成同一个可写目录。
-
-```sh
-godot --path Godot --resolution 1440x900 -s ../tools/capture.gd -- /absolute/path/to/shots
-python tools/package_release.py --captures /absolute/path/to/shots
-```
-
-单独运行游戏回归，或使用 Playwright 和本机 Chromium 复查网页。浏览器测试在本机短暂启动回环服务，首次加载后关闭页面网络并逐个切换机位。
-
-```sh
 godot --headless --path Godot --fixed-fps 60 -s ../tools/smoke.gd
-python -m pip install playwright
-python tools/check_viewer.py --chromium /absolute/path/to/chromium
+godot --headless --path Godot --fixed-fps 60 -s ../tools/facility_test.gd
+godot --headless --path Godot --fixed-fps 60 -s ../tools/green_test.gd
 ```
 
-网页测试截图保存在 `build/browser/`。打包脚本会核对网页内嵌模型与独立 GLB 的字节一致性并验证 ZIP。发布前请同步根目录的 HTML、GLB、预览图及两个 ZIP。
+有图形设备和窗口时再运行以下检查。先创建空的 shots 文件夹，将最后一条命令中的 /path/to/shots 换成该文件夹的绝对路径。把 v141 换成新前缀，即可保留两份同机位结果。
+
+```sh
+godot --path Godot --fixed-fps 60 -s ../tools/green_test.gd
+godot --path Godot --fixed-fps 60 -s ../tools/tree_attack_test.gd
+godot --path Godot --fixed-fps 60 -s ../tools/hero_test.gd
+godot --path Godot --fixed-fps 60 -s ../tools/boost_test.gd
+godot --path Godot --resolution 1600x1000 -s ../tools/green_views.gd -- "/path/to/shots" v141 lawn lake road trees perimeter plan
+```
+
+## 同机位参考
+
+| 图书馆南草坪 | 青年路 |
+| --- | --- |
+| ![草坪](docs/v141/lawn.png) | ![道路](docs/v141/road.png) |
+| 围墙林带 | 林荫步道 |
+| ![外围](docs/v141/perimeter.png) | ![步道](docs/v141/trees.png) |
+
+| 攻击前 | 清除 21 棵后 | F7 恢复后 |
+| --- | --- | --- |
+| ![初始](docs/v141/before.png) | ![清除](docs/v141/after.png) | ![恢复](docs/v141/restored.png) |
+
+本次交接以根目录下的 Godot 工程为准。上一轮的静态 GLB、网页预览与历史压缩包只反映当时的版本。原始参考图、个人照片、存档、编辑器缓存和 Windows 程序未打入交接包。

@@ -1,5 +1,6 @@
 extends Node3D
 var lakeside=preload("res://lakeside.gd").new()
+var belt=preload("res://greenbelt.gd").new()
 var grove=preload("res://grove.gd").new()
 var finishes=[]
 var lamp_points=[]
@@ -66,7 +67,12 @@ func part(p,s,c,a=0.0,k=0):
 	if festival.current!=null:festival.index[tr]=festival.current
 
 func box(x,y,z,w,h,d,c,a=0.0,solid=false):
-	paving_piece(x,z,w,d,y+h*.5,a,false)
+	if facade_yaw!=0.:
+		var pt=facade_center+Vector2(x,z).rotated(-facade_yaw)
+		x=pt.x
+		z=pt.y
+		a+=facade_yaw
+	paving_piece(x,z,w,d,y+h*.5,a,false,c==ROAD)
 	part(Vector3(x,y,z),Vector3(w,h,d),c,a)
 	if solid: block(x,y,z,w,h,d,a)
 
@@ -82,6 +88,10 @@ func block(x,y,z,w,h,d,a=0.0):
 	if festival.current==null:festival.breach.add(Transform3D(co.basis.scaled_local(sh.size),co.position),null,0,co)
 
 func oval(x,y,z,w,h,d,c,k=1):
+	if facade_yaw!=0.:
+		var pt=facade_center+Vector2(x,z).rotated(-facade_yaw)
+		x=pt.x
+		z=pt.y
 	paving_piece(x,z,w,d,y+h*.5,0.,true)
 	part(Vector3(x,y,z),Vector3(w,h,d),c,0.0,k)
 
@@ -113,8 +123,14 @@ func flush():
 		mat.albedo_color=Color(id.left(6))
 		mat.roughness=0.22 if id.left(6) in [GLASS,WATER] else 0.86
 		var key=id.left(6)
-		if key in ["fff2bf","ffed92","ffd59a"]: light_mats.append(mat)
-		if key in [WALL,STONE,"ca9180","c38f86","ce9a85","b77865","b67a64","975949","245465","e3c4a6","ead7bd",WALK,ROAD,"75a45e",BRICK,"a65542","d6b598","ab6e5b","b57252",WATER,GLASS,"ac7248","a36038","ab7850","ad6b42","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:
+		if key in [STEEL,BRASS]:
+			mat.metallic=.44
+			mat.roughness=.32
+		elif key in [ENAMEL,"256ba1","32845d","c4473c","535d67","b0dce0"]:
+			mat.roughness=.27
+			mat.metallic=.13
+		if key in ["fff2bf","ffed92","ffd59a","f7e7bd"]: light_mats.append(mat)
+		if key in ["7b9e54",WALL,STONE,"ca9180","c38f86","ce9a85","b77865","b67a64","975949","245465","e3c4a6","ead7bd",WALK,ROAD,"75a45e",BRICK,"a65542","d6b598","ab6e5b","b57252",WATER,GLASS,"ac7248","a36038","ab7850","ad6b42","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:
 			var finish=ShaderMaterial.new()
 			finish.shader=surface
 			finish.set_shader_parameter("tone",Color(key))
@@ -123,7 +139,7 @@ func flush():
 			if key in ["ac7248","a36038","ab7850","ad6b42"]: mode=6
 			if key==WALK: mode=0
 			if key==ROAD: mode=1
-			if key=="75a45e": mode=2
+			if key in ["75a45e","7b9e54"]: mode=2
 			if key==WATER: mode=4
 			if key in [STONE,WALL,"b77865","ab6e5b","ca9180","c38f86","ce9a85","b67a64","e3c4a6","ead7bd","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:mode=7
 			if key in [GLASS,"245465"]:
@@ -185,7 +201,7 @@ func tree(x,z,h=8.0):
 	if abs(x-10)<191 and ((z>0 and abs(Vector2((x-10)/177.,(z-6.)/131.).length()-1.)<.06) or (z< -672 and abs(Vector2((x-10)/177.,(z+672.)/170.).length()-1.)<.05)):return
 	var y=lakeside.bank_height(x,z)
 	festival.begin(Vector3(x,y+3,z),"tree")
-	var kind=[0,1,2,3,3,0,5,6,4].pick_random()
+	var kind=[0,1,2,5,1,0,5,6,0].pick_random()
 	grove.plant(x,z,h,kind,y)
 	block(x,y+1.65,z,0.47,3.3,0.47)
 	festival.current=null
@@ -195,10 +211,17 @@ func lamp(x,z):
 	block(x,2.68,z,.45,5.36,.45)
 	festival.current.light=lamp_points.size()
 	lamp_points.append(Vector3(x,4.94,z))
-	oval(x,2.7,z,0.15,5.4,0.15,DARK,3)
-	oval(x,0.4,z,0.32,0.8,0.32,DARK,3)
-	oval(x,5.45,z,0.65,0.67,0.65,"fff2bf",2)
-	oval(x,5.8,z,0.8,0.14,0.8,DARK,3)
+	furnishing=true
+	oval(x,2.69,z,.144,5.38,.144,STEEL,3)
+	oval(x,.43,z,.278,.82,.278,STEEL,3)
+	oval(x,.138,z,.41,.18,.41,STEEL,3)
+	oval(x,.86,z,.29,.087,.29,BRASS,3)
+	oval(x,5.13,z,.212,.28,.212,BRASS,3)
+	box(x,5.34,z,1.95,.115,.15,STEEL)
+	for side in [-1,1]:
+		box(x+side*.87,5.36,z,.77,.146,.438,STEEL)
+		box(x+side*.87,5.275,z,.674,.087,.347,"fff2bf")
+	furnishing=false
 	festival.current=null
 
 func avenue(x,z,length,vertical):
@@ -234,6 +257,107 @@ func avenue(x,z,length,vertical):
 	for i in range(0,length,12):
 		var u=i-length*0.5
 		box(x+(0 if vertical else u),0.042,z+(u if vertical else 0),0.18 if vertical else 4,0.012,4 if vertical else 0.18,"f5e6b0")
+
+# All components of a rotated block use the same frame, including box collisions.
+var facade_yaw=0.
+var facade_center=Vector2.ZERO
+func oriented_block(x,z,w,d,f,c,angle):
+	facade_center=Vector2(x,z)
+	facade_yaw=angle
+	building(0,0,w,d,f,c)
+	facade_yaw=0.
+
+func information_hall():
+	# NE-SW long axis, public facade looking SE towards the lake approach.
+	var a=deg_to_rad(43.)
+	var center=Vector2(550,-123)
+	facade_center=center
+	facade_yaw=a
+	building(0,0,66,18,7,"c1bcb2")
+	for side in [-1,1]:
+		building(21*side,-14,14,10,6,"d7c6a9")
+		box(29*side,13.,9.27,8.,26.,1.27,"69727c",0,true)
+		for j in 7:
+			box(29*side,2+j*3.7,9.96,5.9,2.47,.21,GLASS)
+		box(29*side,26.2,9.2,8.65,.48,2.,STONE)
+	box(0,13.72,10.,16.3,27.44,3.35,GLASS,0,true)
+	for i in range(-4,5):
+		box(i*1.92,13.8,11.71,.18,27.61,.29,IRON)
+	for j in range(1,8):box(0,3.7*j,11.79,16.4,.18,.3,STONE)
+	box(0,27.72,9.4,17.36,.6,6.55,ROOF)
+	box(0,4.57,13.6,19,.48,5.6,STONE)
+	box(0,6.37,11.95,15.,2.84,.39,TEAL)
+	for side in [-1,1]:
+		box(side*7.62,2.31,15.4,.71,4.62,.71,STONE,0,true)
+		box(side*8.55,13.46,10.41,.92,26.92,2.98,STONE)
+	box(0,.046,16.8,63,.071,10.6,WALK)
+	facade_yaw=0.
+	var face=center+Vector2(0,12.21).rotated(-a)
+	sign3("信 息 楼",face.x,6.38,face.y,1.7,GOLD).rotation.y=a
+	campus_names.append([center,"信息楼",39.])
+	walk_link(564,-108,592,-82,8)
+	for side in [-1,1]:
+		var q=center+Vector2(19*side,25.8).rotated(-a)
+		box(q.x,.22,q.y,16,.41,3.5,STONE,a)
+		for i in range(-6,7,2):
+			var plant=q+Vector2(i,0).rotated(-a)
+			oval(plant.x,.86,plant.y,3.25,1.3,3.14,"557745",2)
+	walk_link(548,-96,548,-82,5)
+
+func north_faculties(s):
+	# Parallel teaching bars with the connecting spine on the axis side.
+	var x=74*s
+	building(x,-474,84,22,5,"e6decc")
+	building(x,-517,84,16,5,"d7c6a9")
+	building(s*40,-497,16,24,5,"c4b298")
+	box(s*40,9.57,-495,17,19.14,11,GLASS,0,true)
+	for y in [3.7,7.4,11.1,14.8,18.5]:
+		box(s*40,y,-495,17.4,.25,11.31,STONE)
+	box(x,.035,-455,133,.056,9,WALK)
+	box(x,.034,-536,133,.054,7,WALK)
+	walk_link(s*139,-497,s*47,-497,4)
+	walk_link(s*74,-509,s*74,-485,4)
+	# Slightly fanned studio wings, straddling the same central walk.
+	oriented_block(x,-559,85,17,5,"d8cab6",-.158*s)
+	building(x,-605,80,17,5,"d8cab6")
+	building(43*s,-582,15,31,5,"c2b8ac")
+	walk_link(s*139,-581,s*50,-581,4)
+	walk_link(s*139,-581,s*139,-455,5)
+	walk_link(s*139,-536,s*107,-536,6)
+	walk_link(s*139,-455,s*139,-424,5)
+	walk_link(s*74,-550,s*74,-536,6)
+	walk_link(s*74,-463,s*74,-455,6)
+	walk_link(s*74,-597,s*74,-566,4)
+	var q=Vector2(x,-559)+Vector2(0,9.05).rotated(.158*s)
+	sign3("艺术与设计学院" if s<0 else "音乐学院",q.x,9,q.y,1.66,TEAL).rotation.y=-.158*s
+	sign3("9 号教学楼" if s<0 else "8 号教学楼",x,9,-462.4,1.66,TEAL)
+	for z in [-497,-581]:
+		for side in [-1,1]:
+			for k in [59,91,103]:
+				oval(k*s,.17,z+side*5.8,8,.31,4.3,"749656",3)
+				oval(k*s,.68,z+side*5.8,4.34,1.21,2.7,"61863e",2)
+			box(s*117,.08,z+side*6,1.13,.15,7.4,STONE)
+
+func east_teaching_pair():
+	# The short returns face each other across the peony garden.
+	for n in [1,2]:
+		var z=215 if n==1 else 114
+		var face=-1 if n==1 else 1
+		if n==1:oriented_block(944,z,143,25,5,"d7c3ab",PI)
+		else:building(944,z,143,25,5,"d7c3ab")
+		for side in [-1,1]:
+			building(944+side*64,z+face*20,15,15,4,"d2bda2")
+		box(944,9.5,z+face*13.5,21,19,3.4,GLASS,0,true)
+		for j in range(-5,6):box(944+j*2,9.55,z+face*15.33,.34,19.1,.54,STONE)
+		box(944,4.3,z+face*17.2,18,.49,5.1,STONE)
+		box(944,6.5,z+face*15.72,16,2.72,.37,TEAL)
+		var title=str(n)+" 号教学楼"
+		letters(title,944,6.5,z+face*15.98,1.54,GOLD,face)
+		campus_names.append([Vector2(944,z+face*15),title,47.])
+		box(944,.045,z+face*18.2,111,.065,11.2,WALK)
+		walk_link(944,z+face*19,944,169,7)
+
+
 
 func building(x,z,w,d,f,c=WALL,base=0.0):
 	var h=f*3.7
@@ -407,10 +531,7 @@ func library():
 			if abs(i-410)<18 or abs(i-245)<10 or abs(i-174)<9: continue
 			tree(s*14,-i,randf_range(7,11))
 			if i%40==0: lamp(s*8.2,-i)
-		for z in [-474,-551]:
-			building(74*s,z,89,23,5)
-			building(109*s,z-24,19,25,5)
-			box(74*s,0.03,z+19,133,0.055,9,WALK)
+		north_faculties(s)
 		lab_complex(s)
 	oval(0,0.045,-665,136,0.1,112,WALK)
 	oval(0,0.06,-665,138,0.06,114,STONE)
@@ -445,7 +566,7 @@ func south():
 		for j in range(135,300,10):
 			tree(x+s*23,j,randf_range(7,11))
 			if j%30==15: lamp(x+s*18,j)
-			for k in [44,78,117]:
+			for k in [106,118,132]:
 				tree(x+s*k+randf_range(-3,3),j,randf_range(7,12))
 		box(x+s*119,1,310,176,2,1,STONE,0,true)
 		for j in range(36,206,9):
@@ -651,7 +772,9 @@ func sports():
 		box(462,0.1,z,15.6,0.02,27.6,"51899d")
 		oval(462,0.12,z,4,0.03,4,"c4654c")
 		box(462,0.14,z,16,0.02,0.17,WALL)
-	for v in [[500,-556,115,79],[555,-511,58,59],[580,-588,52,44],[398,-570,77,34],[318,-588,57,16]]:
+	for v in [[489,-550,88,60],[507,-511,33,36],[558,-531,54,67],[578,-489,38,35],
+		[586,-580,41,49],[539,-594,38,23],[418,-566,53,30],
+		[378,-574,42,19],[343,-582,32,13],[311,-589,32,11],[284,-596,23,7]]:
 		water_zones.append(v)
 		oval(v[0],0.03,v[1],v[2]*2+12,0.05,v[3]*2+12,WALK)
 		oval(v[0],0.07,v[1],v[2]*2,0.04,v[3]*2,WATER)
@@ -668,7 +791,10 @@ func sports():
 			bank_index+=1
 		tree(x,z,randf_range(6,11))
 	for i in 150:
-		oval(randf_range(433,564),0.099,randf_range(-602,-500),randf_range(1,6),0.013,0.082,"629193",3)
+		var xx=randf_range(433,564)
+		var zz=randf_range(-602,-500)
+		var len_wave=randf_range(1,6)
+		if wet(Vector3(xx,0,zz)):oval(xx,.099,zz,len_wave,.013,.082,"629193",3)
 	box(506,0.11,-444,9,0.2,70,"ab7850")
 	for i in 15:
 		for s in [-1,1]: oval(506+s*4.4,0.59,-414-i*4,0.31,1.2,0.31,"795743",3)
@@ -727,7 +853,9 @@ func campus():
 	reading_garden()
 	public_spaces()
 	lakeside.build(self)
+	amenities()
 	flush()
+	belt.build(self)
 	grove.bake(self)
 	festival.index.clear()
 
@@ -757,12 +885,14 @@ func mascot():
 	body.position.y=0.91
 	player.add_child(naiwa)
 
+var guardian=preload("res://guardian.gd").new()
 var festival=preload("res://festival.gd").new()
 var shop=preload("res://shop.gd").new()
 func _exit_tree():
 	shop.save()
 
 func _ready():
+	get_window().title="稷下漫步 · 奶蛙与祖国人    V1.4.1"
 	surface=preload("res://finish.gdshader")
 	seed(513)
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
@@ -790,11 +920,13 @@ func _ready():
 		load_book()
 	shop.setup(self)
 	festival.setup(self)
+	player.add_child(guardian)
+	guardian.setup(self)
 	warp(9)
 	naiwa.gesture(KEY_Z,yaw)
 	zoom=4.46
 	pitch=.054
-	if not qa:message("F10 连发炮   ·   Alt + 4 武装飞机   ·   F7 修复")
+	if not qa:message("~ 切换角色    ·    Ctrl + Tab 也可切换    ·    F1 帮助")
 
 func warp(i):
 	reset_modes()
@@ -807,6 +939,9 @@ func warp(i):
 	player.velocity=Vector3.ZERO
 	yaw=PI if i in [10,13] else 0.0
 	naiwa.rotation.y=yaw
+	guardian.facing=yaw
+	guardian.dry_spot=player.position
+	guardian.dry_valid=true
 	pitch=-0.034 if i in [1,9,12,13] else (0.069 if i==10 else 0.125)
 	overview=false
 	place=i
@@ -866,7 +1001,11 @@ func _physics_process(dt):
 	if festival.gear in [2,3]:
 		festival.drive(axis,dt,fast)
 		return
-	var speed=14.0 if fast else 5.8
+	if guardian.active and guardian.flying:
+		guardian.physics(dt,axis,fast)
+		return
+	var sprint=fast and guardian.active and guardian.available() and not festival.jet and not guiding
+	var speed=guardian.SPRINT_SPEED if sprint else (14.0 if fast else 5.8)
 	if riding: speed=24.0 if fast else 12.0
 	if not riding and indoor=="":
 		if shop.boost>0.:speed*=1.5
@@ -880,6 +1019,8 @@ func _physics_process(dt):
 	if shop.move<0 and not riding and Input.is_key_pressed(KEY_SPACE) and player.is_on_floor(): player.velocity.y=8
 	festival.thrust(dt,axis)
 	var old=player.position
+	if sprint and not axis.is_zero_approx():
+		guardian.clear_sprint_path(axis*speed*dt)
 	player.move_and_slide()
 	if indoor=="" and (wet(player.position) and player.position.y<1. or player.position.x< -727 or player.position.x>1278 or player.position.z< -1118 or player.position.z>363):
 		if not wet(player.position):player.position=old
@@ -896,19 +1037,20 @@ func _physics_process(dt):
 		naiwa.rotation.y=lerp_angle(naiwa.rotation.y,atan2(-axis.x,-axis.z),min(1.0,dt*15))
 
 func _process(_dt):
-	naiwa.animator.active=not shop.opened
+	naiwa.animator.active=not shop.opened and not guardian.active
 	if naiwa.laugh_voice.stream_paused!=shop.opened:naiwa.laugh_voice.stream_paused=shop.opened
 	if shop.opened:
 		ui.queue_redraw()
 		if qa:preview_step()
 		return
-	naiwa.combat_step(self,_dt)
+	if not guardian.active:naiwa.combat_step(self,_dt)
 	shop.tick(_dt)
 	festival.tick(_dt)
 	frame_time+=_dt
 	world_step(_dt)
-	naiwa.perform(self,_dt)
-	naiwa.eye_attack(self)
+	if not guardian.active:
+		naiwa.perform(self,_dt)
+		naiwa.eye_attack(self)
 	if photomode:
 		photo_step(_dt)
 		ui.queue_redraw()
@@ -934,13 +1076,18 @@ func _process(_dt):
 		cam.environment.fog_enabled=indoor==""
 		cam.projection=Camera3D.PROJECTION_PERSPECTIVE
 		var pivot=pos+Vector3.UP*(1.61 if riding else (.704 if seated else (1.63 if indoor!="" else 1.85)))
-		if naiwa.facing and not first_person:
+		if naiwa.facing and not guardian.active and not first_person:
 			pivot.y=pos.y+lerpf(1.065,1.64,clampf((zoom-3.0)/4.2,0.,1.))
 		elif zoom<5. and not first_person and not riding and not seated:
 			pivot.y=pos.y+lerpf(1.08,1.85,(zoom-3.)/2.)
 		pivot.y=pos.y+(pivot.y-pos.y)*shop.factor
 		if shop.factor>1.:pivot.y=pos.y+1.1*shop.factor
 		if festival.gear==3 and not first_person:pivot.y+=2.5
+		if guardian.active and guardian.available() and not first_person:
+			pivot.y=pos.y+(1.16 if guardian.front else (1.56 if guardian.flying else 1.63))
+			if not guardian.front:
+				var shoulder=Vector3.RIGHT.rotated(Vector3.UP,yaw)*.61
+				if not festival.ray(pivot,pivot+shoulder):pivot+=shoulder
 		var dest=pivot+Vector3(0,sin(pitch),cos(pitch)).rotated(Vector3.UP,yaw)*zoom*shop.factor
 		var q=PhysicsRayQueryParameters3D.create(pivot,dest,1,[player.get_rid()])
 		dest.y=maxf(0.55,dest.y)
@@ -961,6 +1108,7 @@ func _process(_dt):
 		first_view_visible(not first_person and cam.position.distance_to(pivot)>1.03*shop.factor)
 		if first_person: eye_view(pos)
 		festival.view()
+	guardian.tick(_dt)
 	ui.queue_redraw()
 	if qa: preview_step()
 
@@ -1457,7 +1605,13 @@ func classrooms():
 		# 5 is west, 4 is east. The lane between the angular wings remains open.
 		var cx=74*s
 		building(cx,-275,90,23,5,"e6decc")
-		building(109*s,-249,19,30,5,"e6decc")
+		# The connector sits at the inner elbow and spans the crosswalk.
+		building(38*s,-240,15,47,4,"e6decc",4.6)
+		for zz in [-257,-225]:
+			box(38*s,2.3,zz,14.6,4.6,10.2,STONE,0,true)
+		for dx in [-6,6]:
+			box(38*s+dx,2.33,-234,.78,4.66,.78,STONE,0,true)
+		box(38*s,4.54,-242,15.7,.24,23,STONE)
 		for k in range(-40,42,4):
 			box(cx+k,9.38,-263.08,0.27,18.5,0.96,WALL)
 		arcade(cx,-262,1,5 if s<0 else 4)
@@ -1471,17 +1625,22 @@ func classrooms():
 		letters("0"+str(tag),cx-22*s,13,-260.02,5.35,CREAM)
 		box(cx,0.046,-245,146,0.073,10,WALK)
 		for j in range(5): box(s*164,0.08,-232+j,19,0.03,0.48,CREAM)
-		for j in range(4):
-			tree(s*(25+j*12),-231,7)
-			bench(s*(25+j*12),-228)
-		study_wing(51*s,-193,-s*0.39)
-		study_wing(96*s,-211,-s*0.39)
+		for j in [21,56,75,97]:
+			tree(s*j,-231,7)
+			bench(s*j,-228)
+		# Both sections follow the same chord along the pool.
+		study_wing(52*s,-211,-s*.39)
+		study_wing(93.6*s,-193.9,-s*.39)
+		box(72.8*s,8.96,-202.45,3.7,17.92,14.4,"69727c",-s*.39,true)
+		box(72.8*s,18.17,-202.45,4.2,.58,15.4,STONE,-s*.39)
 		rack(132*s,-214)
 		box(122*s,0.039,-230,97,0.072,7,WALK)
 		box(74*s,0.04,-236,8,0.075,16,WALK)
+		walk_link(74*s,-262,74*s,-244,7)
+		walk_link(111*s,-245,111*s,-230,5)
 		box(s*13,0.039,-174,6,0.08,12,WALK)
 		box(s*95,0.044,-174,188,0.065,10,WALK)
-		box(119*s,0.04,-206,10,0.06,12,WALK)
+		walk_link(119*s,-230,119*s,-174,5)
 		for j in range(9): tree(s*(24+j*15),-164,7)
 	# Building 3, south of stadium 2
 	var x=370
@@ -1503,7 +1662,8 @@ func classrooms():
 	for j in range(-13,14,2): box(x+j,23.94,-56,0.45,0.28,9.1,ROOF)
 	for s in [-1,1]:
 		var a=x+s*44
-		building(a,3,17,64,6,"d6b598")
+		building(a,7,17,72,6,"d6b598")
+		building(a,-60.6,17,11,6,"d6b598")
 		box(a,11.75,-56,13.4,23.5,5.4,"98513d",0,true)
 		for j in range(-5,6,2):
 			box(a+j,10.7,-58.79,1.3,18.6,0.29,GLASS)
@@ -1512,20 +1672,24 @@ func classrooms():
 		for j in range(8):
 			tree(x+s*62,-49+j*14,randf_range(8,12))
 		for j in range(3):
-			garden(x+s*19,-12+j*19,14)
-			bench(x+s*16,-9+j*19)
-			tree(x+s*29,-12+j*19,8)
+			garden(x+s*19,-15+j*16,14)
+			bench(x+s*16,-12+j*16)
+			tree(x+s*29,-15+j*16,8)
 		box(x+s*18,0.049,2,8,0.074,61,WALK)
 		box(x+s*48,0.046,-80,45,0.075,13,WALK)
 		rack(x+s*36,-76)
 		box(x+s*60,0.049,-80,9,0.075,65,WALK)
 		lamp(x+s*10,-87)
-	# A covered gallery and sheltered courtyard on the south face
-	box(x,10,31,73,6,9,GLASS,0,true)
-	for j in range(-34,35,3): box(x+j,10,31,0.36,6.1,9.8,WALL)
-	for y in [7,13.3]: box(x,y,31,73,0.58,10.5,WALL)
-	for s in [-1,1]: box(x+s*26,3.5,31,1.4,7,8,STONE,0,true)
-	sign3("3 号 教 学 楼",x,10,36.1,2.25,GOLD)
+	# Enclose the southern end, retaining a walk-through arch to the garden.
+	for side in [-1,1]:
+		building(x+side*21.2,34.5,28.6,17.,5,"d6b598")
+		box(x+side*7.3,2.54,34.5,1.1,5.08,17.34,STONE,0,true)
+	box(x,11.65,34.5,14.,13.7,16.7,GLASS,0,true)
+	for j in range(-6,7,2):box(x+j,11.65,34.5,.24,13.8,17.1,STONE)
+	for y in [4.8,8.2,11.65,15.1,18.5]:box(x,y,34.5,14.15,.36,17.4,STONE)
+	box(x,19.1,34.5,14.8,.62,17.9,ROOF)
+	box(x,8,43.29,18.6,3.51,.45,TEAL)
+	sign3("3 号 教 学 楼",x,8,43.59,2.02,GOLD)
 	box(x,0.045,-92,16,0.08,42,WALK)
 	box(x,0.046,32,13,0.073,131,WALK)
 	box(x,0.04,-20,40,0.07,10,WALK)
@@ -1589,17 +1753,22 @@ func grounds():
 		var x=396+20*i
 		var z=-470+sin(i*0.36)*26
 		if abs(x-506)<15 or wet(Vector3(x,0,z)): continue
-		grove.plant(x,z,randf_range(8.5,12.5),[1,5,0,2].pick_random())
+		festival.begin(Vector3(x,lakeside.bank_height(x,z)+3.,z),"tree")
+		var willow_h=grove.plant(x,z,randf_range(8.5,12.5),[1,5,0,2].pick_random())
+		var willow=festival.current
+		festival.current=null
 		oval(x,0.38,z,1.1,0.75,1.1,STONE,3)
 		# Delicate drooping willow curtain fronds around natural lower canopy
+		festival.current=willow
 		for j in range(14):
 			var wa=j*TAU/14.+i*.3
-			var rad=randf_range(2.2,3.8)
+			var rad=randf_range(.58,.96)*willow.crown
 			var wx=x+cos(wa)*rad
 			var wz=z+sin(wa)*rad
-			var top_y=randf_range(4.4,6.4)
+			var top_y=randf_range(.47,.62)*willow_h
 			var bot_y=randf_range(1.1,2.2)
 			rod(Vector3(wx,top_y,wz),Vector3(wx+cos(wa)*.35,bot_y,wz+sin(wa)*.35),0.12,["5f7d3a","6e8c42","4d6d36"].pick_random())
+		festival.current=null
 	box(465,0.07,-432,70,0.084,6,WALK)
 	box(435,0.07,-422,7,0.08,26,WALK)
 	for i in range(1,7):
@@ -1801,22 +1970,104 @@ func bin_pair(x,z):
 	block(x,.6,z,1.31,1.21,.59)
 	festival.current=null
 
+# Street furniture. Face the walk (+Z), with the kiosk to the left of each seat.
+const STEEL="29444a"
+const BRASS="d19b58"
+const ENAMEL="197975"
+const REST_STOPS=[[-395,-992],[34,26],[-91,-244],[649,73],[399,-132],[972,-84],[-637,-225],[88,-896]]
+const DRINK_STOPS=[[-352,-734],[-230,-566],[347,-78],[486,-435],[920,134],[-37,24]]
+const RECYCLING=[[-355,-993],[-403,-858],[-405,-732],[-612,-226],[-248,-567],[-65,-892],[-122,-229],[321,-132],[783,72],[1012,-84],[977,136]]
+const WALK_LIGHTS=[[-402,-991],[-344,-992],[-408,-732],[-346,-732],[-644,-225],[-605,-225],[-259,-563],[-222,-563],[-128,-229],[-44,25],[41,26],[342,-78],[315,-133],[407,-133],[642,73],[776,78],[965,-84],[1019,-84],[913,135],[984,135],[95,-896],[-72,-892]]
+var machines=[]
+var furnishing=false
+
+func amenities():
+	for site in REST_STOPS:
+		var x=site[0]
+		var z=site[1]
+		furnishing=true
+		box(x,.039,z+.43,6.48,.078,2.84,WALK)
+		box(x,2.75,z+.34,6.34,.17,2.34,STEEL,0,true)
+		box(x,2.66,z+.34,6.17,.055,2.18,"ad6b42")
+		box(x,2.62,z+1.22,5.84,.04,.09,"fff2bf")
+		box(x,2.782,z+1.52,6.34,.055,.035,BRASS)
+		for side in [-1,1]:
+			box(x+side*2.85,1.36,z-.53,.135,2.6,.16,STEEL,0,true)
+			box(x+side*2.85,2.54,z+.26,.135,.15,2.02,STEEL)
+		for j in 22:
+			box(x-2.65+j*.252,1.32,z-.57,.161,2.5,.085,"ad6b42" if j%3 else "a36038")
+		block(x,1.32,z-.57,5.55,2.5,.09)
+		box(x+.55,1.92,z-.47,2.68,.56,.09,STEEL)
+		letters("稷 下  ·  休 息 处",x+.55,1.92,z-.412,.224,CREAM)
+		bench(x+.54,z+.03)
+		box(x+2.45,.39,z+.22,.79,.66,.92,STONE,0,true)
+		box(x+2.45,.72,z+.22,.83,.096,.96,STEEL)
+		for j in 7:
+			oval(x+2.45+.21*cos(j*2.4),.87+.035*j,z+.22+.28*sin(j*2.4),.48,.48,.48,["548041","87a64b","61863e"][j%3],2)
+		vending(x-1.89,z+.04)
+	for site in DRINK_STOPS:vending(site[0],site[1])
+	for site in RECYCLING:waste_station(site[0],site[1])
+	for site in WALK_LIGHTS:lamp(site[0],site[1])
+
+func waste_station(x,z):
+	furnishing=true
+	box(x,.035,z+.24,5.65,.07,2.39,WALK)
+	box(x,1.21,z-.57,4.94,2.32,.14,"e6decc",0,true)
+	box(x,2.47,z+.08,5.48,.16,1.97,STEEL,0,true)
+	box(x,2.39,z+.08,5.31,.06,1.84,"ad6b42")
+	box(x,2.34,z+.83,4.78,.05,.07,"fff2bf")
+	for side in [-1,1]:
+		box(x+side*2.46,1.21,z-.05,.12,2.37,1.12,STEEL,0,true)
+		for j in 5:
+			box(x+side*2.54,1.19,z-.49+j*.205,.06,2.2,.115,"ad6b42")
+	box(x,2.033,z-.442,4.84,.51,.11,ENAMEL)
+	letters("生 活 垃 圾 分 类 投 放 点",x,2.03,z-.37,.236,CREAM)
+	for j in 4:
+		var xx=x+(j-1.5)*1.16
+		var col=["256ba1","32845d","c4473c","535d67"][j]
+		box(xx,.73,z,.99,1.16,.89,col,0,true)
+		box(xx,1.36,z,1.055,.116,.97,col)
+		box(xx,1.105,z+.451,.76,.29,.037,STEEL)
+		box(xx,1.26,z+.481,.79,.036,.11,MILK)
+		box(xx,.862,z+.457,.82,.022,.025,MILK)
+		letters(["可回收物","厨余垃圾","有害垃圾","其他垃圾"][j],xx,.643,z+.465,.156,"ffffff")
+		box(xx,.185,z+.467,.44,.064,.16,IRON)
+		for side in [-1,1]:
+			box(xx+side*.33,.136,z,.135,.14,.71,STEEL)
+			box(xx+side*.4,1.535,z-.47,.065,.168,.07,col)
+		box(xx,1.536,z-.465,.81,.07,.08,col)
+	furnishing=false
+
 func vending(x,z):
-	box(x,1.19,z,1.57,2.3,.94,"d64c33",0,true)
-	box(x-.17,1.51,z+.48,1.04,1.22,.07,"ddebdd")
-	box(x+.56,1.62,z+.49,.27,.43,.08,INK)
-	box(x+.56,1.68,z+.55,.19,.19,.055,"ffed92")
-	box(x-.11,.35,z+.49,.91,.32,.11,INK)
-	box(x-.11,.36,z+.55,.75,.17,.03,DARK)
-	letters("汽 水",x,2.22,z+.48,.17,CREAM)
+	furnishing=true
+	var body=ENAMEL if x<0 else "c4473c"
+	box(x,1.216,z,1.57,2.3,.94,body,0,true)
+	machines.append([Vector2(x,z),solids.get_child(-1)])
+	box(x,.079,z,1.47,.132,.87,STEEL)
+	box(x,2.377,z,1.59,.066,.97,STEEL)
+	box(x,2.198,z+.49,1.46,.259,.055,"f7e7bd")
+	letters("稷 下  ·  冰 饮",x,2.198,z+.522,.154,STEEL)
+	box(x-.18,1.406,z+.483,1.097,1.234,.058,STEEL)
+	box(x-.18,1.406,z+.52,1.01,1.167,.027,"b0dce0")
+	box(x+.548,1.52,z+.493,.31,.985,.062,STEEL)
+	box(x+.548,1.781,z+.533,.242,.285,.031,"f7e7bd")
+	for i in 9:box(x+.473+(i%3)*.074,1.341+floori(i/3.)*.079,z+.53,.049,.048,.028,MILK)
+	box(x+.548,1.162,z+.536,.197,.041,.045,IRON)
+	box(x-.18,.492,z+.49,1.086,.387,.097,STEEL)
+	box(x-.18,.539,z+.545,.938,.187,.035,IRON)
+	box(x-.18,.326,z+.567,1.09,.048,.175,MILK)
+	for i in 6:box(x+.55,.309+i*.06,z+.476,.28,.023,.026,STEEL)
 	for i in 4:
 		for j in 6:
-			var xx=x-.593+j*.169
-			var yy=1.1+i*.28
-			oval(xx,yy,z+.567,.11,.22,.104,["e15345","f5ab32","427496","269f81","efc055","e25b35"][j],3)
-			oval(xx,yy+.113,z+.56,.09,.025,.09,STONE,3)
-			oval(xx,yy+.017,z+.563,.115,.063,.11,MILK,3)
-		box(x-.17,.964+i*.28,z+.537,1.04,.043,.134,IRON)
+			var xx=x-.592+j*.164
+			var yy=.987+i*.279
+			oval(xx,yy,z+.589,.11,.207,.104,["e15345","f5ab32","427496","269f81","efc055","e25b35"][(j+i*2)%6],3)
+			oval(xx,yy+.107,z+.589,.096,.02,.09,STONE,3)
+			oval(xx,yy+.008,z+.59,.114,.06,.11,MILK,3)
+		box(x-.18,.862+i*.279,z+.593,1.04,.04,.15,IRON)
+	furnishing=false
+
+
 
 func dorm_trim(x,z,n):
 	for side in [-1,1]:
@@ -1893,14 +2144,14 @@ func academic_detail():
 	for s in [-1,1]:
 		wing_trim(74*s,-263.32,5,1)
 		wing_trim(85*s,-310.98,5,1)
-		for i in range(5):
+		for i in range(1,5):
 			for j in range(6):
-				var xx=99.31*s
-				var zz=-260+j*4.23
+				var xx=45.66*s
+				var zz=-259+j*6.7
 				box(xx,i*3.7+2,zz,.18,2.38,3.76,GLASS)
-				box(xx-.12*s,i*3.7+2,zz,.17,2.38,.14,CREAM)
-				box(xx-.12*s,i*3.7+2.55,zz,.17,.1,3.76,CREAM)
-				box(xx-.12*s,i*3.7+.75,zz,.52,.17,4.2,STONE)
+				box(xx+.12*s,i*3.7+2,zz,.17,2.38,.14,CREAM)
+				box(xx+.12*s,i*3.7+2.55,zz,.17,.1,3.76,CREAM)
+				box(xx+.12*s,i*3.7+.75,zz,.52,.17,4.2,STONE)
 		for xx in ([74*s,370] if s==1 else [74*s]):
 			var zz=-261 if xx!=370 else -57
 			var side=1 if xx!=370 else -1
@@ -2249,7 +2500,7 @@ func set_light():
 	for m in light_mats:
 		m.emission_enabled=true
 		m.emission=Color("ffd684")
-		m.emission_energy_multiplier=.12+night*3.8
+		m.emission_energy_multiplier=.12+night*(.52 if m.albedo_color.to_html(false)=="f7e7bd" else 3.8)
 	for l in lamp_nodes: l.light_energy=night*5.2
 	last_lamp=Vector3.INF
 
@@ -2763,6 +3014,7 @@ func message(t):
 	notice_timer=2.85
 
 func reset_modes():
+	guardian.reset_motion()
 	festival.clear()
 	naiwa.end_form(self)
 	naiwa.reset_attack()
@@ -2779,7 +3031,7 @@ func reset_modes():
 		indoor=""
 	mount(false)
 	player.velocity=Vector3.ZERO
-	naiwa.visible=true
+	first_view_visible(not first_person)
 	cam.fov=66
 	cam.near=.075
 	cam.far=2600
@@ -2820,7 +3072,7 @@ func door_leave():
 	cam.near=.074
 	cam.far=2600
 	naiwa.rotation.y=yaw
-	naiwa.visible=true
+	first_view_visible(not first_person)
 	message("已返回室外")
 
 func stand():
@@ -2832,7 +3084,7 @@ func stand():
 	naiwa.position=Vector3.ZERO
 	naiwa.rotation.y=yaw
 	naiwa.rotation.z=0
-	naiwa.visible=true
+	first_view_visible(not first_person)
 	pitch=.1
 
 func sit():
@@ -2874,7 +3126,7 @@ func near_action():
 		prompt="起身"
 		return
 	var p=player.position
-	if riding:return
+	if riding or guardian.flying:return
 	if room_no==-1:
 		for j in DOORS.size():
 			if abs(p.x-DOORS[j].x)<4.75 and p.distance_to(DOORS[j])<6.6 and (p.z-DOORS[j].z)*DOOR_SIDE[j]>-.58:
@@ -2893,10 +3145,10 @@ func near_action():
 			action_text="meal"
 			prompt="取餐  ·  "+kiosk_items[action_id]
 			return
-		for machine in [Vector2(-365.25,-998),Vector2(-365.25,-934),Vector2(-365.25,-870),Vector2(-390,-738)]:
-			if Vector2(p.x,p.z).distance_to(machine)<2.7:
+		for machine in machines:
+			if not machine[1].disabled and abs(p.y)<2.5 and Vector2(p.x,p.z).distance_to(machine[0])<2.25:
 				action_text="tea"
-				prompt="拿一瓶汽水"
+				prompt="拿一瓶橘子汽水" if shop.boost<=0. else "汽水加速中"
 				return
 	elif p.z>ROOM_Z[room_no]-1.25:
 		action_text="exit";prompt="返回室外";return
@@ -2930,7 +3182,12 @@ func interact():
 			tray_time=58.
 			message("已取餐   ·   "+food+"     可以去座位旁按 E 坐下")
 			chirp(1)
-		"tea":message("冰凉的橘子汽水！");chirp(1)
+		"tea":
+			if shop.boost<=0.:
+				shop.boost=60.
+				message("冰凉的橘子汽水！  ·  步行速度提升 50%  /  60 秒")
+				chirp(1)
+			else:message("汽水还在生效，稍后再来吧")
 		_:message("靠近楼门、座位、档口或小猫时按 E")
 
 func enter_photo():
@@ -2943,7 +3200,8 @@ func enter_photo():
 	notice_timer=0.
 
 func first_view_visible(on):
-	naiwa.visible=on
+	guardian.visible=on and guardian.active
+	naiwa.visible=on and not guardian.active
 	ride.visible=riding and on
 
 func leave_photo():
@@ -2988,7 +3246,8 @@ func save_photo():
 	message("已保存到 Photos 文件夹" if result==OK else "照片未能保存")
 
 func consume_input(e):
-	if naiwa.combat_input(self,e):return true
+	if guardian.handle(e):return true
+	if not guardian.active and naiwa.combat_input(self,e):return true
 	if festival.handle(e):return true
 	if shop.handle(e):return true
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -3081,12 +3340,13 @@ func consume_input(e):
 	return false
 
 func eye_view(p):
-	cam.position=p+Vector3.UP*(2.18 if riding else (.94 if seated else 1.61))
+	cam.position=p+Vector3.UP*(2.18 if riding else (.94 if seated else (1.79 if guardian.active else 1.61)))
 	cam.rotation=Vector3(-pitch,yaw,0)
 	naiwa.visible=false
 
 func low_detail():
 	reduced=not reduced
+	grove.reduce_detail(reduced)
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
 	cam.environment.ssao_enabled=not reduced
 	cam.environment.glow_enabled=not reduced
@@ -3123,7 +3383,7 @@ func controls(w,h):
 	var y=(h-584)/2
 	panel(x,y,868,584,"102e38fc")
 	label("稷下漫步",x+43,y+61,32,"fff2ce")
-	label("山东理工大学    /    西校区                                   V 0.7",x+235,y+56,17,"a6c0bf")
+	label("山东理工大学    /    西校区                                   V 1.3",x+235,y+56,17,"a6c0bf")
 	label("F1    关闭",x+737,y+54,18,"ffd689")
 	ui.draw_line(Vector2(x+42,y+86),Vector2(x+822,y+86),Color("41616a"))
 	var items=[
@@ -3135,7 +3395,8 @@ func controls(w,h):
 		label(["探索","常去的地方","画面与声音"][j],xx,y+128,19,"f7c979")
 		for i in 8:pill_text(xx,y+149+i*43,items[j][i][0],items[j][i][1])
 	ui.draw_line(Vector2(x+42,y+510),Vector2(x+822,y+510),Color("41616a"))
-	label("退格键  超级奶蛙 / 取消     左键或 .  交替出拳、踢腿     X 大笑     Tab 商店     L 手帐",x+45,y+554,17,"c6dedd")
+	label("~ 或 Ctrl + Tab  切换角色      X 飞行      空格 / Ctrl 升降      Shift 加速      Q 俯冲",x+44,y+537,16,"ffda9a")
+	label("祖国人    左键镭射  右键重拳     奶蛙    退格键变身  左键拳脚     F7 修复    Tab 商店",x+44,y+567,16,"c6dedd")
 
 func hud():
 	var w=ui.size.x
@@ -3156,7 +3417,8 @@ func hud():
 		return
 	panel(25,24,279,87,ink)
 	ui.draw_rect(Rect2(44,42,4,12),Color("ffd57e"))
-	label("奶蛙   /   SDUT    西校区",58,55,15,"ffd78b")
+	label("祖国人  /  SDUT" if guardian.active else "奶蛙  /  SDUT",56,55,15,"ffce98")
+	if not overview:guardian.switch_button()
 	label("稷下漫步" if overview else (indoor if indoor!="" else district()),43,91,22 if indoor!="" else 25)
 	if overview:
 		map_ui(w,h,ink)
@@ -3190,12 +3452,20 @@ func hud():
 	else:
 		panel(25,h-74,690,49,ink)
 		pill_text(36,h-65,"F1","操作")
-		pill_text(148,h-65,"M","地图")
-		pill_text(258,h-65,"N","路线")
-		pill_text(366,h-65,"B","骑行")
-		pill_text(478,h-65,"P","拍照")
-		pill_text(586,h-65,"L","手帐")
-		if festival.gear<0 and not riding and not seated and action_text=="":
+		if guardian.flying:
+			pill_text(137,h-65,"空格","升")
+			pill_text(249,h-65,"Ctrl","降")
+			pill_text(350,h-65,"Shift","加速")
+			pill_text(492,h-65,"Q","俯冲")
+			pill_text(601,h-65,"V","视角")
+		else:
+			pill_text(148,h-65,"M","地图")
+			pill_text(258,h-65,"N","路线")
+			pill_text(366,h-65,"B","骑行")
+			pill_text(478,h-65,"P","拍照")
+			pill_text(586,h-65,"L","手帐")
+		guardian.draw(w,h)
+		if not guardian.active and festival.gear<0 and not riding and not seated and action_text=="":
 			panel(25,h-121,309,39,ink)
 			label("退格键  超级奶蛙     左键  "+("踢腿" if naiwa.kick_next else "挥拳"),42,h-95,16,"ffd578")
 	if pet_happy>.0 and pet_target!=null:
@@ -3207,6 +3477,10 @@ func hud():
 		panel(w/2-118,h/2-28,236,51,ink)
 		label("点击画面继续探索",w/2-80,h/2+6,20)
 
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(guardian) and guardian.active:
+		guardian.reset_fx()
 
 var muted=false
 var fx=[]
@@ -3622,11 +3896,11 @@ func forecourt():
 			box(i*.086,.106,2.7+j*2.7,.043,.025,2.55,"c89955")
 # Match the visible deck or paving without adding hundreds of physical step edges.
 var paving={}
-func paving_piece(x,z,w,d,top,angle,is_oval):
+func paving_piece(x,z,w,d,top,angle,is_oval,lane=false):
 	if top<=.008 or top>.249 or w*d<1.8 or w<.31 or d<.31:return
 	var extent=Vector2(w,d)*.5
-	var half=extent if angle==0 else Vector2.ONE*extent.length()
-	var item=[Vector2(x,z),extent,top,angle,is_oval]
+	var half=(extent if angle==0 else Vector2.ONE*extent.length())+Vector2.ONE*2.2
+	var item=[Vector2(x,z),extent,top,angle,is_oval,lane]
 	for i in range(floori((x-half.x)/24.),floori((x+half.x)/24.)+1):
 		for j in range(floori((z-half.y)/24.),floori((z+half.y)/24.)+1):
 			var key=Vector2i(i,j)
@@ -3918,7 +4192,10 @@ func district_upgrade():
 				box(x+s*(w*.5+.08),j,z,.14,2.0,d-2,GLASS)
 	# Lush perimeter tree belt lining the north boundary road
 	for i in range(72):
-		grove.plant(-690+i*27,-1114+randf_range(-6,6),randf_range(9,15),i%6)
+		var tx=-690+i*27
+		var tz=-1114+randf_range(-6,6)
+		var ht=randf_range(9,15)
+		if absf(tx-306)>22 and absf(tx-12)>14:grove.plant(tx,tz,ht,[0,2,5,6][i%4])
 	# Library side returns and sheltered colonnade.
 	for s in [-1,1]:
 		for j in 21:
@@ -4024,9 +4301,6 @@ func north_blocks():
 	for side in [-1,1]:box(12+side*9,3.6,-1104,4,7.2,5,STONE,0,true)
 	box(12,7.8,-1104,23,1.8,5,BRICK)
 	sign3("西北门",12,7.8,-1101.3,1.3,GOLD)
-	for side in [-1,1]:
-		sign3("9 号教学楼" if side<0 else "8 号教学楼",side*74,9,-461,1.66,TEAL)
-		sign3("艺术与设计学院" if side<0 else "音乐学院",side*74,9,-538,1.66,TEAL)
 
 func east_blocks():
 	seed(16725)
@@ -4054,19 +4328,24 @@ func east_blocks():
 	for row in [["第一餐厅",-119],["第二餐厅",-199],["第一浴室",-269]]:
 		hall(row[0],999,row[1],72,45,3,"d2bea2")
 	hall("大红炉",1135,-350,102,34,2,"b6a692")
-	for a in [[905,-316,2],[904,-161,1],[770,-280,3],[621,-204,4]]:
+	for a in [[905,-316,2],[904,-161,1],[774,-224,3],[627,-224,4]]:
 		hall(str(a[2])+" 号公寓",a[0],a[1],87,21,6,"ceae93")
 		building(a[0],a[1]+45,87,19,6,"ceae93")
-		building(a[0]-32,a[1]+23,13,26,5)
+		building(a[0]+(32 if a[2]==3 else -32),a[1]+23,13,26,5)
 	walk_link(956,-370,956,-58,8)
 	walk_link(840,-226,956,-226)
-	walk_link(503,-234,840,-234,8)
+	walk_link(503,-245,840,-245,8)
+	for xx in [627,774]:
+		walk_link(xx,-163,xx,-151,5)
+		walk_link(xx-31,-163,xx+31,-163,5)
+		walk_link(xx-31,-163,xx-31,-151,5)
+		walk_link(xx-31,-151,705,-151,5)
+		walk_link(xx,-202,705,-202,5)
 	walk_link(705,-409,705,-145,10,ROAD)
-	hall("信息楼",557,-112,55,33,7,"c1bcb2")
-	building(542,-139,21,21,6)
+	information_hall()
 	walk_link(503,-82,593,-82,10,ROAD)
 	# Organic multi-lobed Lianxin Lake with boulder embankments, wooden deck, arched stone bridge & dense park canopy
-	for v in [[676,-84,38,31],[742,-78,37,29],[710,-80,25,18],[658,-66,18,16],[760,-94,19,15]]:
+	for v in [[672,-85,31,30],[743,-81,32,24],[710,-80,24,14],[688,-74,23,19],[755,-69,19,15]]:
 		water_zones.append(v)
 		oval(v[0],.042,v[1],v[2]*2+10,.055,v[3]*2+10,STONE)
 		oval(v[0],.052,v[1],v[2]*2+6,.055,v[3]*2+6,WALK)
@@ -4147,17 +4426,16 @@ func east_blocks():
 			var a=lerpf(0.18,PI-0.18,i/9.)
 			tree(710+side*106*cos(a),-81+54*sin(a),randf_range(7,12))
 	board(710,-33,"连 心 湖","LIANXIN   /   LAKE")
-	for a in [[2,114],[1,215]]:
-		hall(str(a[0])+" 号教学楼",944,a[1],147,26,5,"d7c3ab")
-		for side in [-1,1]:building(944+side*66,a[1]+21,15,16,4)
+	east_teaching_pair()
 	for z in [169,272]:
 		walk_link(840,z,1050,z)
 		for i in range(-4,5):
+			if i==0 and z==169:continue
 			for side in [-1,1]:
 				var x=944+i*17
 				box(x,.22,z+side*9,15,.36,8,"557745")
 				for j in 6:oval(x-6+j*2.3,.55,z+side*9,1.7,.85,2.2,["e9b8b5","bd5a71","faf2da"].pick_random(),2)
-		board(944,z+5,"花冠牡丹园" if z==169 else "木兰园","SDUT   /   GARDEN")
+		board(952 if z==169 else 944,z+5,"花冠牡丹园" if z==169 else "木兰园","SDUT   /   GARDEN")
 	hall("羽毛球俱乐部",1140,-12,101,55,3,"a0b7ca")
 	hall("淄博律师学院",1140,42,101,20,4)
 	hall("江南濠景生态美食园",1140,251,132,77,2,"b5c2c7")
