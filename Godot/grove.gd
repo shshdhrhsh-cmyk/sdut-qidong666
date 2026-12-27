@@ -9,6 +9,7 @@ var shader_mat=ShaderMaterial.new()
 var flora={}
 var all=[]
 var detail_groups=[]
+var distant_groups=[]
 var hedge_groups=[]
 # Per-instance colour keeps mixed stands in a small number of batches.
 var palette=["396638","658340","28583a","928340","995441","53803e","2e583d","376136","5a843d","718c3c"]
@@ -92,13 +93,13 @@ func limb(a,b,r,t,col):
 		tri(a+d*r,b+d*t,a+e*r,k)
 		tri(a+e*r,b+d*t,b+e*t,k)
 
-func crown(center,r,col,faraway):
+func crown(center,r,col,faraway,compact=false):
 	anchor=center
 	smooth_leaf=true
 	var peak=center+Vector3.UP*r.y
 	var low=center-Vector3.UP*r.y*.85
 	var last=[]
-	var count=5 if faraway else 8
+	var count=4 if compact else (5 if faraway else 8)
 	var layers=2 if faraway else 3
 	for j in layers:
 		var ring=[]
@@ -120,7 +121,7 @@ func crown(center,r,col,faraway):
 		last=ring
 	smooth_leaf=false
 
-func create_tree(kind,faraway):
+func create_tree(kind,faraway,minimum=false):
 	mesh_tool=SurfaceTool.new()
 	mesh_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	rng.seed=733+kind
@@ -139,7 +140,7 @@ func create_tree(kind,faraway):
 			limb(Vector3.ZERO,Vector3.UP*.129,.023,.020,trunk)
 			limb(Vector3.UP*.129,Vector3(r,.48,0),.02,.015,bark)
 			limb(Vector3(r,.48,0),Vector3(0,.91,0),.015,.004,bark)
-		var num=5 if faraway else 11
+		var num=(3 if minimum else 4) if faraway else 11
 		for j in num:
 			var a=2.4*j+.37*kind
 			var dir=Vector3(cos(a),0,sin(a))
@@ -152,8 +153,8 @@ func create_tree(kind,faraway):
 				limb(middle,leaf_pos,.007,.003,bark)
 			var size=Vector3(.209,.182,.206)*rng.randf_range(.9,1.18)
 			if slim:size*=Vector3(.61,1.16,.61)
-			if faraway:size*=Vector3(1.29,1.27,1.29)
-			crown(leaf_pos,size,Color.WHITE*(.54+.54*u),faraway)
+			if faraway:size*=Vector3(1.47,1.42,1.47) if minimum else Vector3(1.36,1.32,1.36)
+			crown(leaf_pos,size,Color.WHITE*(.54+.54*u),faraway,faraway)
 	var m=mesh_tool.commit()
 	m.surface_set_material(0,shader_mat)
 	return m
@@ -194,7 +195,10 @@ func hedge(p,angle,length,width,h,tone):
 
 func bake(world):
 	var variants=[]
-	for i in 3:variants.append([create_tree(i,false),create_tree(i,true) if i!=2 else null])
+	# Reuse both MultiMesh slots. Only their shared prototype meshes change.
+	for i in 2:
+		variants.append([create_tree(i,false),create_tree(i,true),create_tree(i,true,true)])
+	variants.append([create_tree(2,false)])
 	for key in flora:
 		var shrub=key.z==2
 		if flora[key].is_empty():continue
@@ -219,6 +223,7 @@ func bake(world):
 				inst.visibility_range_end=248 if shrub else 137
 				inst.visibility_range_end_margin=6
 			else:
+				distant_groups.append([group,variants[key.z]])
 				inst.visibility_range_begin=137
 				inst.visibility_range_begin_margin=6
 				inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -230,6 +235,8 @@ func reduce_detail(on):
 	# Keep the transforms and object handles stable when C toggles geometry cost.
 	for entry in detail_groups:
 		entry[0].mesh=entry[1][1 if on else 0]
+	for entry in distant_groups:
+		entry[0].mesh=entry[1][2 if on else 1]
 	for inst in hedge_groups:
 		inst.visibility_range_end=125 if on else 248
 		inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON

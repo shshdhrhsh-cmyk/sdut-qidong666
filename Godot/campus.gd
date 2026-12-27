@@ -5,6 +5,9 @@ var grove=preload("res://grove.gd").new()
 var finishes=[]
 var lamp_points=[]
 var static_nodes=[]
+var small_scenery=[]
+const SCENERY_RANGE=330.
+const FINE_SHADOW_RANGE=240.
 var lamp_nodes=[]
 var ride
 var riding=false
@@ -170,7 +173,8 @@ func flush():
 			var mi=MultiMeshInstance3D.new()
 			mi.multimesh=mm
 			if cell.y==1 and key!="fff2bf":
-				mi.visibility_range_end=330
+				small_scenery.append(mi)
+				mi.visibility_range_end=SCENERY_RANGE
 				mi.visibility_range_end_margin=14
 			add_child(mi)
 			static_nodes.append(mi)
@@ -2395,7 +2399,7 @@ func setup_sky():
 	daylight=DirectionalLight3D.new()
 	add_child(daylight)
 	daylight.shadow_enabled=true
-	daylight.directional_shadow_max_distance=240
+	daylight.directional_shadow_max_distance=FINE_SHADOW_RANGE
 	daylight.directional_shadow_split_1=0.08
 	daylight.directional_shadow_split_2=0.22
 	daylight.directional_shadow_split_3=0.52
@@ -3350,7 +3354,11 @@ func low_detail():
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
 	cam.environment.ssao_enabled=not reduced
 	cam.environment.glow_enabled=not reduced
-	daylight.directional_shadow_max_distance=68. if reduced else 151.
+	daylight.directional_shadow_max_distance=68. if reduced else FINE_SHADOW_RANGE
+	daylight.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if reduced else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	daylight.directional_shadow_split_1=0.28 if reduced else 0.08
+	for item in small_scenery:
+		item.visibility_range_end=255. if reduced else SCENERY_RANGE
 	last_lamp=Vector3.INF
 	message("流畅模式" if reduced else "精细模式")
 

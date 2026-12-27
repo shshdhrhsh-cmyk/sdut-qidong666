@@ -30,9 +30,15 @@ void fragment(){
 	float dist=length(CAMERA_POSITION_WORLD-p);
 	float near_detail=1.-smoothstep(14.,95.,dist);
 	float mid_detail=1.-smoothstep(45.,280.,dist);
-	float grain=hash(floor(u*26.));
-	float blot=fbm(u*.065);
-	float med=fbm(u*.28);
+	// Skip pavement noise on glass, water and dry facades.
+	float grain=0.;
+	float med=0.;
+	float blot=0.;
+	if(mode<=1){
+		grain=hash(floor(u*26.));
+		med=fbm(u*.28);
+	}
+	if(mode<=2 || rain>0.) blot=fbm(u*.065);
 	float wet=rain*(.25+.75*smoothstep(.3,.72,blot));
 	ROUGHNESS=.84;
 	if(mode==0){
@@ -66,7 +72,8 @@ void fragment(){
 		float stripe=0.5+0.5*sin((u.x*0.38+u.y*0.09)*1.0);
 		float lawn_patch=fbm(u*.022);
 		float turf=fbm(u*.45);
-		float blade=n(u*5.5)*.6+n(u*16.)*.4;
+		float blade=0.;
+		if(near_detail>0.) blade=n(u*5.5)*.6+n(u*16.)*.4;
 		vec3 deep_g=vec3(.045,.102,.028);
 		vec3 mid_g=vec3(.082,.158,.041);
 		vec3 warm_g=vec3(.132,.182,.048);
