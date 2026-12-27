@@ -28,6 +28,8 @@ func snapshot(name: String):
 		check(image.save_png(args[0].path_join(name + ".png")) == OK, "save " + name)
 
 func run():
+	var normal_rate = Engine.time_scale
+	var normal_msaa = root.msaa_3d
 	var toy = load("res://sandbox/play.tscn").instantiate()
 	root.add_child(toy)
 	await physics_frame
@@ -75,5 +77,38 @@ func run():
 		press(KEY_R)
 	check(toy.get_child_count() == initial_count and first == toy.pieces[0], "reuse")
 	check(toy.meshes.size() == resources, "cached meshes")
+	press(KEY_G)
+	check(toy.challenge and toy.mat_node.visible, "mat on")
+	var origin = toy.mat_node.position
+	for i in 40:
+		press(KEY_RIGHT)
+	check(toy.mat_node.position.length() < 7.0 and origin != toy.mat_node.position, "bounded mat")
+	for i in 15:
+		press(KEY_LEFT)
+	var chosen = toy.mat_node.position
+	press(KEY_S)
+	press(KEY_C)
+	press(KEY_SPACE)
+	press(KEY_LEFT)
+	check(toy.mat_node.position == chosen, "lock on release")
+	for i in 60:
+		await physics_frame
+	check(absf(toy.elapsed - 0.35) < 0.03 and not toy.key_light.shadow_enabled, "slow and reduced")
+	press(KEY_S)
+	for i in 60:
+		await physics_frame
+	check(toy.dust_count <= 4, "reduced puffs")
+	press(KEY_C)
+	if DisplayServer.get_name() == "headless":
+		for i in 900:
+			await physics_frame
+		check(toy.settled and toy.score == toy.count_landings(), "score settled")
+		print("Mat score ", toy.score)
+		press(KEY_R)
+		check(toy.records.has(toy.layout) and toy.score == 0, "best score")
+	press(KEY_S)
+	press(KEY_C)
+	toy.free()
+	check(Engine.time_scale == normal_rate and root.msaa_3d == normal_msaa, "restore global settings")
 	print("Toy failures ", failures)
 	quit(1 if failures else 0)

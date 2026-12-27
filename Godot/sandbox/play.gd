@@ -21,8 +21,23 @@ var dust_count = 0
 var yaw = 0.42
 var elevation = 0.39
 var radius = 23.0
+var key_light = DirectionalLight3D.new()
+var slow = false
+var reduced = false
+var original_time_scale: float
+var original_msaa: int
+var settled = false
+
+# A non-colliding landing mat. Position it before releasing the mobile.
+const MAT_RADIUS = 2.1
+var mat_node = Node3D.new()
+var score = 0
+var records = {}
+var challenge = false
 
 func _ready():
+	original_time_scale = Engine.time_scale
+	original_msaa = get_viewport().msaa_3d
 	get_window().title = "浮糖岛  /  积木实验室"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei"])
@@ -31,6 +46,7 @@ func _ready():
 	proxy_shape.size = Vector3(0.954, 0.796, 0.832)
 	make_stage()
 	make_dust()
+	make_mat()
 	add_child(camera)
 	camera.fov = 40
 	move_camera()
@@ -61,7 +77,7 @@ func make_stage():
 	env.ambient_light_color = Color("dce5ff")
 	env.ambient_light_energy = 0.52
 	camera.environment = env
-	var light = DirectionalLight3D.new()
+	var light = key_light
 	add_child(light)
 	light.rotation_degrees = Vector3(-52, -32, 0)
 	light.light_energy = 0.95
@@ -97,6 +113,44 @@ func make_stage():
 		marker.rotation.y = angle
 		if i % 4 != 0:
 			marker.scale.z = 0.36
+
+func make_mat():
+	add_child(mat_node)
+	mat_node.position = Vector3(0, 0.04, 2.6)
+	var plate = CylinderMesh.new()
+	plate.top_radius = MAT_RADIUS
+	plate.bottom_radius = MAT_RADIUS
+	plate.height = 0.025
+	shape(mat_node, plate, Vector3.ZERO, "f79865")
+	for r in [MAT_RADIUS - 0.06, MAT_RADIUS * 0.68, MAT_RADIUS * 0.32]:
+		var icing = TorusMesh.new()
+		icing.inner_radius = r - 0.05
+		icing.outer_radius = r + 0.05
+		var stripe = shape(mat_node, icing, Vector3.ZERO, "fff3b3")
+		stripe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mat_node.hide()
+
+func move_mat(key: Key):
+	var axis = Vector3.ZERO
+	match key:
+		KEY_UP: axis = Vector3.FORWARD
+		KEY_DOWN: axis = Vector3.BACK
+		KEY_LEFT: axis = Vector3.LEFT
+		KEY_RIGHT: axis = Vector3.RIGHT
+	var p = mat_node.position + axis.rotated(Vector3.UP, yaw) * 0.42
+	mat_node.position = p.slide(Vector3.UP).limit_length(8.9 - MAT_RADIUS) + Vector3.UP * 0.04
+
+func count_landings() -> int:
+	var total = 0
+	for piece in pieces:
+		var offset = (piece.position - mat_node.position).slide(Vector3.UP)
+		if piece.visible and offset.length_squared() <= MAT_RADIUS * MAT_RADIUS:
+			total += 1
+	return total
+
+func _exit_tree():
+	Engine.time_scale = original_time_scale
+	get_viewport().msaa_3d = original_msaa
 
 func make_dust():
 	var puff = SphereMesh.new()
@@ -165,6 +219,8 @@ func tile(center: Vector3, angle: float, tone: int, tilt := 0.0):
 func reset():
 	set_physics_process(false)
 	elapsed = -1.0
+	settled = false
+	score = 0
 	move_camera()
 	awake = 0
 	dust_count = 0
@@ -243,7 +299,7 @@ func _physics_process(dt):
 			body.freeze = true
 			body.hide()
 			continue
-		if dust_count < DUST_LIMIT and body.position.y < 0.56 and body.linear_velocity.y < -2.0:
+		if dust_count < (4 if reduced else DUST_LIMIT) and body.position.y < 0.56 and body.linear_velocity.y < -2.0:
 			var cloud = clouds[dust_count]
 			var outward = body.position.slide(Vector3.UP).normalized()
 			cloud.position = body.position + outward * 0.8
@@ -257,7 +313,12 @@ func _physics_process(dt):
 		awake = active
 		ui.queue_redraw()
 	if elapsed > 1.0 and active == 0:
+		settled = true
+		if challenge:
+			score = count_landings()
+			records[layout] = maxi(records.get(layout, 0), score)
 		set_physics_process(false)
+		ui.queue_redraw()
 
 func move_camera():
 	var focus = Vector3(0, lerpf(3.3, 1.0, smoothstep(0.38, 1.75, elapsed)), 0)
@@ -265,6 +326,10 @@ func move_camera():
 	camera.look_at(focus)
 
 func _input(event):
+	if event is InputEventKey and event.pressed and event.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		if challenge and elapsed < 0:
+			move_mat(event.keycode)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
@@ -272,6 +337,19 @@ func _input(event):
 					elapsed = 0.0
 					set_physics_process(true)
 					ui.queue_redraw()
+			KEY_G:
+				challenge = not challenge
+				mat_node.visible = challenge
+				reset()
+			KEY_S:
+				slow = not slow
+				Engine.time_scale = original_time_scale * (0.35 if slow else 1.0)
+				ui.queue_redraw()
+			KEY_C:
+				reduced = not reduced
+				key_light.shadow_enabled = not reduced
+				get_viewport().msaa_3d = Viewport.MSAA_DISABLED if reduced else original_msaa
+				ui.queue_redraw()
 			KEY_R:
 				reset()
 			KEY_TAB:
@@ -293,10 +371,21 @@ func _input(event):
 
 func draw_ui():
 	var size = ui.size
-	var status = "等待开始" if elapsed < 0 else ("落定" if awake == 0 and elapsed > 1.0 else "下落中")
-	ui.draw_string(font, Vector2(42, 52), "浮糖岛    /    积木实验室", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("fff1ca"))
-	ui.draw_string(font, Vector2(43, 86), "0%d    %s" % [layout + 1, LAYOUTS[layout]], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("99e3da"))
-	ui.draw_string(font, Vector2(0, 53), "%s     ·     活动 %d / %d" % [status, awake, starts.size()], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 42, 20, Color("fff1ca"))
-	var help = "空格  松开积木      R  重置      Tab / 1–5  换造型      拖动  旋转      滚轮  缩放      Esc  退出"
-	ui.draw_rect(Rect2(0, size.y - 69, size.x, 69), Color("11253ee8"))
-	ui.draw_string(font, Vector2(0, size.y - 28), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color("f5f7fb"))
+	var status = "等待开始" if elapsed < 0 else ("已落定" if settled else "下落中")
+	var cream = Color("fff1ca")
+	var mint = Color("99e3da")
+	ui.draw_string(font, Vector2(42, 54), "浮糖岛", HORIZONTAL_ALIGNMENT_LEFT, -1, 32, cream)
+	ui.draw_string(font, Vector2(43, 88), "0%d   /   %s" % [layout + 1, LAYOUTS[layout]], HORIZONTAL_ALIGNMENT_LEFT, -1, 21, mint)
+	ui.draw_string(font, Vector2(0, 50), "%s     ·     活动 %d / %d" % [status, awake, starts.size()], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 42, 21, cream)
+	var modes = ("慢放  0.35×" if slow else "原速  1×") + "     /     " + ("流畅" if reduced else "精细")
+	ui.draw_string(font, Vector2(0, 84), modes, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 42, 19, mint)
+	if challenge:
+		var tip = "用方向键移动糖盘，猜猜哪里落糖最多" if elapsed < 0 else "糖盘已锁定，等待积木落定"
+		if settled:
+			tip = "接到 %d 块    ·    此造型最佳 %d 块    ·    R 再试" % [score, records[layout]]
+		ui.draw_string(font, Vector2(0, 56), tip, HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, cream)
+	ui.draw_rect(Rect2(0, size.y - 92, size.x, 92), Color("10213bea"))
+	var action = "G  退出接糖" if challenge else "G  接糖挑战"
+	var help = "空格  松开积木      R  重置      Tab / 1–5  换造型      %s      S  慢放      C  画质" % action
+	ui.draw_string(font, Vector2(0, size.y - 54), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, Color("f5f7fb"))
+	ui.draw_string(font, Vector2(0, size.y - 20), "左键拖动  旋转视角      滚轮  缩放      Esc  退出", HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, mint)
