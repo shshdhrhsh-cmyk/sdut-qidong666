@@ -4,7 +4,7 @@ const Tile = preload("res://sandbox/tile.gd")
 const LIMIT = 96
 const DUST_LIMIT = 8
 const PALETTE = ["f47965", "ffbd55", "fff1cd", "45cbb8", "5168ba", "9c86ed"]
-const LAYOUTS = ["螺旋糖塔", "双生星环"]
+const LAYOUTS = ["螺旋糖塔", "双生星环", "彩虹拱廊", "四叶风车", "莓果蛋糕"]
 var camera = Camera3D.new()
 var ui = Control.new()
 var font = SystemFont.new()
@@ -129,11 +129,11 @@ func make_dust():
 		add_child(cloud)
 		clouds.append(cloud)
 
-func tile(center: Vector3, angle: float, tone: int):
+func tile(center: Vector3, angle: float, tone: int, tilt := 0.0):
 	if starts.size() + 2 > LIMIT:
 		return
-	var basis3 = Basis(Vector3.UP, angle)
-	var variant = (starts.size() / 2) % 3
+	var basis3 = Basis(Vector3.UP, angle) * Basis(Vector3.BACK, tilt)
+	var variant = (starts.size() >> 1) % Tile.SEAMS.size()
 	for side in [-1, 1]:
 		var index = starts.size()
 		var key = Vector3i(side, variant, tone)
@@ -172,7 +172,40 @@ func reset():
 		cloud.hide()
 		cloud.emitting = false
 	starts.clear()
-	# Same pool in both layouts. Each ring is a floating toy mobile.
+	match layout:
+		0, 1: rings()
+		2: rainbow()
+		3: pinwheel()
+		4: cake()
+	assert(starts.size() == LIMIT)
+	ui.queue_redraw()
+
+func rainbow():
+	for row in 6:
+		for i in 8:
+			var angle = (i + 0.5) * PI / 8.0
+			var p = Vector3(5.7 * cos(angle), 1.0 + 5.7 * sin(angle), (row - 2.5) * 1.1)
+			tile(p, 0, row, angle + PI * 0.5)
+
+func pinwheel():
+	for level in 4:
+		for arm in 4:
+			var angle = arm * PI / 2 + level * 0.46
+			for i in 3:
+				var p = Vector3(1.7 + i * 2.04, 1.45 + 1.5 * level, 0)
+				tile(p.rotated(Vector3.UP, angle), angle, (arm + i) % PALETTE.size())
+
+func cake():
+	var tiers = [12, 10, 8, 6, 5, 4, 3]
+	for tier in tiers.size():
+		var count = tiers[tier]
+		var r = 0.52 + 1.02 / tan(PI / count)
+		for i in count:
+			var angle = i * TAU / count + 0.3 * tier
+			var p = Vector3(0, 1.35 + 0.92 * tier, r)
+			tile(p.rotated(Vector3.UP, angle), angle, [0, 2, 5, 2, 0, 2, 0][tier])
+
+func rings():
 	var towers = 1 + layout
 	var levels = 8 if layout == 0 else 6
 	var count = 6 if layout == 0 else 4
@@ -183,7 +216,6 @@ func reset():
 				var pivot = Vector3((tower - layout * 0.5) * 5.2, 1.35 + level * 1.025, 0)
 				var offset = Vector3(0, 0, 2.37 if layout == 0 else 1.78)
 				tile(pivot + offset.rotated(Vector3.UP, angle), angle, (level + tower * 2 + i % 2) % PALETTE.size())
-	ui.queue_redraw()
 
 func _physics_process(dt):
 	if elapsed < 0:
@@ -243,7 +275,10 @@ func _input(event):
 			KEY_R:
 				reset()
 			KEY_TAB:
-				layout = 1 - layout
+				layout = (layout + 1) % LAYOUTS.size()
+				reset()
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+				layout = event.keycode - KEY_1
 				reset()
 			KEY_ESCAPE:
 				get_tree().quit()
@@ -262,6 +297,6 @@ func draw_ui():
 	ui.draw_string(font, Vector2(42, 52), "浮糖岛    /    积木实验室", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("fff1ca"))
 	ui.draw_string(font, Vector2(43, 86), "0%d    %s" % [layout + 1, LAYOUTS[layout]], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("99e3da"))
 	ui.draw_string(font, Vector2(0, 53), "%s     ·     活动 %d / %d" % [status, awake, starts.size()], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 42, 20, Color("fff1ca"))
-	var help = "空格  松开积木      R  重置      Tab  换造型      拖动  旋转      滚轮  缩放      Esc  退出"
+	var help = "空格  松开积木      R  重置      Tab / 1–5  换造型      拖动  旋转      滚轮  缩放      Esc  退出"
 	ui.draw_rect(Rect2(0, size.y - 69, size.x, 69), Color("11253ee8"))
 	ui.draw_string(font, Vector2(0, size.y - 28), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color("f5f7fb"))

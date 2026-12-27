@@ -33,7 +33,7 @@ func run():
 	await physics_frame
 	var initial_count = toy.get_child_count()
 	var first = toy.pieces[0]
-	for layout in 2:
+	for layout in toy.LAYOUTS.size():
 		check(toy.layout == layout, "layout")
 		check(toy.pieces.size() == toy.LIMIT and toy.starts.size() == toy.LIMIT, "body budget")
 		check(toy.clouds.size() == toy.DUST_LIMIT, "dust budget")
@@ -41,7 +41,7 @@ func run():
 		press(KEY_SPACE)
 		for i in 24:
 			await physics_frame
-		check(toy.awake > 0 and first.position.y < toy.starts[0].origin.y, "release")
+		check(toy.awake > 0 and toy.pieces.any(func(piece): return piece.linear_velocity.y < -0.2), "release")
 		press(KEY_R)
 		await physics_frame
 		check(toy.awake == 0 and toy.dust_count == 0, "reset in motion")
@@ -66,9 +66,14 @@ func run():
 			var piece = toy.pieces[i]
 			check(piece.freeze and piece.visible and piece.transform.is_equal_approx(toy.starts[i]), "restore")
 		press(KEY_TAB)
-	for i in 20:
+	for key in [KEY_5, KEY_3, KEY_2, KEY_4, KEY_1]:
+		press(key)
+		check(toy.layout == key - KEY_1, "direct selection")
+	var resources = toy.meshes.size()
+	for i in 100:
 		press(KEY_TAB)
 		press(KEY_R)
 	check(toy.get_child_count() == initial_count and first == toy.pieces[0], "reuse")
+	check(toy.meshes.size() == resources, "cached meshes")
 	print("Toy failures ", failures)
 	quit(1 if failures else 0)
