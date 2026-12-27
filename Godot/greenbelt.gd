@@ -17,6 +17,8 @@ var counts={}
 var zone=""
 var shade=Image.create(1024,768,false,Image.FORMAT_R8)
 var coverage=PackedInt32Array()
+# Stage the initial R8 image in rows and upload once, before generating mipmaps.
+var initial_pixels:=PackedByteArray()
 var shade_map:ImageTexture
 var pending_shade=false
 var shade_delay=0.
@@ -55,6 +57,7 @@ func bind(world):
 	rng.seed=195608
 	thinning.seed=14176
 	coverage.resize(1024*768)
+	initial_pixels.resize(1024*768)
 	# Index all cells intersecting each six-unit exclusion circle once.
 	for v in g.SPAWNS+g.DOORS:
 		var pt=Vector2(v.x,v.z)
@@ -84,17 +87,25 @@ func bind(world):
 			reserve(p)
 			shadow(p,tr.basis.y.length())
 
-func shadow(p,h,signum=1):
+func shadow(p:Vector2,h:float,signum:int=1):
 	# Ground occlusion, including for distant stands outside cascade shadow range.
-	var at=(p+Vector2(750,1140))*.5
-	var r=clampf(h*.29,1.75,5.2)
-	for i in range(maxi(0,floori(at.x-r)),mini(1024,ceili(at.x+r))):
-		for j in range(maxi(0,floori(at.y-r)),mini(768,ceili(at.y+r))):
-			var w=1.-at.distance_squared_to(Vector2(i+.5,j+.5))/(r*r)
+	var at:=(p+Vector2(750,1140))*.5
+	var r:=clampf(h*.29,1.75,5.2)
+	var r2:=r*r
+	var left:=maxi(0,floori(at.x-r))
+	var right:=mini(1024,ceili(at.x+r))
+	var building:=not initial_pixels.is_empty()
+	for j in range(maxi(0,floori(at.y-r)),mini(768,ceili(at.y+r))):
+		for i in range(left,right):
+			var w:=1.-at.distance_squared_to(Vector2(i+.5,j+.5))/r2
 			if w>0.:
-				var idx=j*1024+i
-				coverage[idx]+=signum*roundi(w*240.)
-				shade.set_pixel(i,j,Color(clampf(coverage[idx]/255.,0.,1.),0.,0.))
+				var idx:=j*1024+i
+				var value:int=coverage[idx]+signum*roundi(w*240.)
+				coverage[idx]=value
+				if building:
+					initial_pixels[idx]=clampi(value,0,255)
+				else:
+					shade.set_pixel(i,j,Color(clampf(value/255.,0.,1.),0.,0.))
 	pending_shade=true
 
 func flush_shade(dt,force=false):
@@ -271,6 +282,8 @@ func build(world):
 	bind(world)
 	perimeter()
 	infill()
+	shade.set_data(1024,768,false,Image.FORMAT_R8,initial_pixels)
+	initial_pixels.clear()
 	shade.generate_mipmaps()
 	shade_map=ImageTexture.create_from_image(shade)
 	for m in g.finishes:
