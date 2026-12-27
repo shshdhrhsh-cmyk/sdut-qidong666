@@ -48,13 +48,18 @@ void fragment(){
 	if(mode==0){
 		// Granite plaza pavers with subtle tonal variety and crisp recessed joints
 		vec2 grid=u/vec2(1.2,.68);
+		// Measure before staggering rows. The half-tile offset is not a pixel footprint.
+		vec2 span=max(fwidth(grid),vec2(.004));
 		grid.x+=mod(floor(grid.y),2.)*.5;
-		vec2 e=abs(fract(grid)-.5);
-		float footprint=max(fwidth(grid.x),fwidth(grid.y));
-		float seam=smoothstep(.468,.498,max(e.x,e.y))*(1.-smoothstep(.08,.48,footprint));
-		float tile_var=hash(floor(grid));
+		vec2 edge=.5-abs(fract(grid)-.5);
+		// Box-filter the two joint directions separately at grazing angles.
+		vec2 reach=.5*span-edge;
+		vec2 joint=clamp((reach+.016)/span,0.,1.)-clamp((reach-.016)/span,0.,1.);
+		float resolved=1.-smoothstep(.12,.48,max(span.x,span.y));
+		float seam=max(joint.x,joint.y)*resolved;
+		float tile_var=mix(.5,hash(floor(grid)),resolved);
 		float stone_m=.44;
-		if(!economy || near_detail>0.) stone_m=fbm(u*1.8);
+		if(!economy || near_detail>0.) stone_m=mix(.44,fbm(u*1.8),economy ? near_detail : 1.);
 		c*=(.79+.11*blot+.06*med+near_detail*(.11*(tile_var-.45)-.34*seam+.045*(grain-.5))+.04*(stone_m-.5));
 		// Subtle warm-cool variation across wide plazas
 		c=mix(c,c*vec3(.96,.94,.91),smoothstep(.4,.8,blot)*.35);
@@ -85,7 +90,11 @@ void fragment(){
 		vec3 mid_g=vec3(.082,.158,.041);
 		vec3 warm_g=vec3(.132,.182,.048);
 		c=mix(deep_g,mid_g,smoothstep(.18,.82,blot*.62+turf*.38));
-		c=mix(c,warm_g,smoothstep(.48,.92,lawn_patch)*.42);
+		// Blend pale, sun-dried patches into the existing turf without extra noise taps.
+		float meadow=.48*lawn_patch+.32*blot+.20*turf;
+		c=mix(c,warm_g,smoothstep(.36,.69,meadow)*.64);
+		float straw=smoothstep(.51,.68,meadow+.05*near_detail*(blade-.5));
+		c=mix(c,vec3(.228,.184,.071),straw*.60*(1.-wet));
 		// Subtle mowing lines visible from aerial & midground views
 		c*=0.945+0.095*smoothstep(.25,.75,stripe)*mid_detail;
 		// Micro turf crispness up close, organic variation far away
