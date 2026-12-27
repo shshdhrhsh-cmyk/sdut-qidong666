@@ -1,0 +1,265 @@
+extends Node3D
+
+const Tile = preload("res://sandbox/tile.gd")
+const LIMIT = 96
+const DUST_LIMIT = 8
+const PALETTE = ["f47965", "ffbd55", "fff1cd", "45cbb8", "5168ba", "9c86ed"]
+const LAYOUTS = ["螺旋糖塔", "双生星环"]
+var camera = Camera3D.new()
+var ui = Control.new()
+var font = SystemFont.new()
+var pieces: Array[RigidBody3D] = []
+var starts: Array[Transform3D] = []
+var clouds: Array[CPUParticles3D] = []
+var meshes = {}
+var paint = StandardMaterial3D.new()
+var proxy_shape = BoxShape3D.new()
+var layout = 0
+var elapsed = -1.0
+var awake = 0
+var dust_count = 0
+var yaw = 0.42
+var elevation = 0.39
+var radius = 23.0
+
+func _ready():
+	get_window().title = "浮糖岛  /  积木实验室"
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei"])
+	paint.vertex_color_use_as_albedo = true
+	paint.roughness = 0.52
+	proxy_shape.size = Vector3(0.954, 0.796, 0.832)
+	make_stage()
+	make_dust()
+	add_child(camera)
+	camera.fov = 40
+	move_camera()
+	var layer = CanvasLayer.new()
+	add_child(layer)
+	layer.add_child(ui)
+	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.draw.connect(draw_ui)
+	reset()
+
+func shape(node: Node3D, mesh: Mesh, pos: Vector3, tone = ""):
+	var visual = MeshInstance3D.new()
+	visual.mesh = mesh
+	if tone != "":
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(tone)
+		mesh.material = mat
+	node.add_child(visual)
+	visual.position = pos
+	return visual
+
+func make_stage():
+	var env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("18304a")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("dce5ff")
+	env.ambient_light_energy = 0.52
+	camera.environment = env
+	var light = DirectionalLight3D.new()
+	add_child(light)
+	light.rotation_degrees = Vector3(-52, -32, 0)
+	light.light_energy = 0.95
+	light.shadow_enabled = true
+	light.directional_shadow_max_distance = 45
+	var stage = StaticBody3D.new()
+	add_child(stage)
+	var col = CollisionShape3D.new()
+	var cylinder = CylinderShape3D.new()
+	cylinder.radius = 9.0
+	cylinder.height = 0.6
+	col.shape = cylinder
+	stage.add_child(col)
+	col.position.y = -0.3
+	for i in 3:
+		var disk = CylinderMesh.new()
+		disk.top_radius = 9.0 - i * 0.23
+		disk.bottom_radius = disk.top_radius
+		disk.height = 0.6 if i == 0 else 0.24
+		shape(stage, disk, Vector3.DOWN * [0.3, 0.72, 0.96][i], ["6796a7", "ffd183", "3d758f"][i])
+	for r in [3.7, 6.1, 8.58]:
+		var ring = TorusMesh.new()
+		ring.inner_radius = r - 0.033
+		ring.outer_radius = r + 0.033
+		ring.rings = 96
+		ring.ring_segments = 5
+		shape(stage, ring, Vector3.DOWN * 0.02, "c7eddf")
+	var tick = BoxMesh.new()
+	tick.size = Vector3(0.08, 0.025, 0.32)
+	for i in 48:
+		var angle = TAU * i / 48.0
+		var marker = shape(stage, tick, Vector3(0, 0, 8.2).rotated(Vector3.UP, angle), "fef4c8" if i == 0 else "")
+		marker.rotation.y = angle
+		if i % 4 != 0:
+			marker.scale.z = 0.36
+
+func make_dust():
+	var puff = SphereMesh.new()
+	puff.radial_segments = 6
+	puff.rings = 3
+	var mat = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.material = mat
+	var gradient = Gradient.new()
+	gradient.colors = PackedColorArray([Color("fff4daaa"), Color("fff7ef00")])
+	for i in DUST_LIMIT:
+		var cloud = CPUParticles3D.new()
+		cloud.emitting = false
+		cloud.one_shot = true
+		cloud.amount = 14
+		cloud.lifetime = 0.85
+		cloud.explosiveness = 0.86
+		cloud.direction = Vector3.UP
+		cloud.spread = 78
+		cloud.initial_velocity_min = 1.8
+		cloud.initial_velocity_max = 4.2
+		cloud.gravity = Vector3.DOWN * 1.2
+		cloud.scale_amount_min = 0.28
+		cloud.scale_amount_max = 0.88
+		cloud.color_ramp = gradient
+		cloud.mesh = puff
+		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(cloud)
+		clouds.append(cloud)
+
+func tile(center: Vector3, angle: float, tone: int):
+	if starts.size() + 2 > LIMIT:
+		return
+	var basis3 = Basis(Vector3.UP, angle)
+	var variant = (starts.size() / 2) % 3
+	for side in [-1, 1]:
+		var index = starts.size()
+		var key = Vector3i(side, variant, tone)
+		if not meshes.has(key):
+			meshes[key] = Tile.mesh_for(side, variant, Color(PALETTE[tone]), paint)
+		if index == pieces.size():
+			var piece = RigidBody3D.new()
+			piece.freeze = true
+			piece.can_sleep = true
+			piece.linear_damp = 0.28
+			piece.angular_damp = 0.6
+			var col = CollisionShape3D.new()
+			col.shape = proxy_shape
+			piece.add_child(col)
+			shape(piece, meshes[key], Vector3.ZERO)
+			add_child(piece)
+			pieces.append(piece)
+		var body = pieces[index]
+		body.get_child(1).mesh = meshes[key]
+		var initial = Transform3D(basis3, center + basis3.x * (side * 0.484))
+		starts.append(initial)
+		body.freeze = true
+		body.linear_velocity = Vector3.ZERO
+		body.angular_velocity = Vector3.ZERO
+		body.transform = initial
+		body.force_update_transform()
+		body.show()
+
+func reset():
+	set_physics_process(false)
+	elapsed = -1.0
+	move_camera()
+	awake = 0
+	dust_count = 0
+	for cloud in clouds:
+		cloud.hide()
+		cloud.emitting = false
+	starts.clear()
+	# Same pool in both layouts. Each ring is a floating toy mobile.
+	var towers = 1 + layout
+	var levels = 8 if layout == 0 else 6
+	var count = 6 if layout == 0 else 4
+	for level in levels:
+		for tower in towers:
+			for i in count:
+				var angle = i * TAU / count + level * (0.31 if tower == 0 else -0.31)
+				var pivot = Vector3((tower - layout * 0.5) * 5.2, 1.35 + level * 1.025, 0)
+				var offset = Vector3(0, 0, 2.37 if layout == 0 else 1.78)
+				tile(pivot + offset.rotated(Vector3.UP, angle), angle, (level + tower * 2 + i % 2) % PALETTE.size())
+	ui.queue_redraw()
+
+func _physics_process(dt):
+	if elapsed < 0:
+		return
+	elapsed += dt
+	if elapsed < 1.8:
+		move_camera()
+	var active = 0
+	for i in starts.size():
+		var body = pieces[i]
+		if not body.visible:
+			continue
+		if body.freeze:
+			if elapsed < starts[i].origin.y * 0.055:
+				continue
+			body.freeze = false
+			body.sleeping = false
+			# A playful wobble separates the two halves as the rings drop.
+			var sign_x = -1.0 if i % 2 == 0 else 1.0
+			body.linear_velocity = body.basis.x * sign_x * 1.18 + body.basis.z * sin(i * 3.8)
+			body.angular_velocity = Vector3(cos(i), sign_x, sin(i)) * 2.3
+		if body.sleeping:
+			continue
+		if body.position.y < -4.0:
+			body.freeze = true
+			body.hide()
+			continue
+		if dust_count < DUST_LIMIT and body.position.y < 0.56 and body.linear_velocity.y < -2.0:
+			var cloud = clouds[dust_count]
+			cloud.position = body.position + body.position.slide(Vector3.UP).normalized() * 0.5
+			cloud.show()
+			cloud.emitting = true
+			cloud.restart()
+			dust_count += 1
+		active += 1
+	if awake != active:
+		awake = active
+		ui.queue_redraw()
+	if elapsed > 1.0 and active == 0:
+		set_physics_process(false)
+
+func move_camera():
+	var focus = Vector3(0, lerpf(3.3, 1.0, smoothstep(0.38, 1.75, elapsed)), 0)
+	camera.position = focus + Vector3(0, sin(elevation), cos(elevation)).rotated(Vector3.UP, yaw) * radius
+	camera.look_at(focus)
+
+func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE:
+				if elapsed < 0:
+					elapsed = 0.0
+					set_physics_process(true)
+					ui.queue_redraw()
+			KEY_R:
+				reset()
+			KEY_TAB:
+				layout = 1 - layout
+				reset()
+			KEY_ESCAPE:
+				get_tree().quit()
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		yaw -= event.relative.x * 0.008
+		elevation = clampf(elevation + event.relative.y * 0.006, 0.1, 1.38)
+		move_camera()
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			radius = clampf(radius + (-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1), 12, 36)
+			move_camera()
+
+func draw_ui():
+	var size = ui.size
+	var status = "等待开始" if elapsed < 0 else ("落定" if awake == 0 and elapsed > 1.0 else "下落中")
+	ui.draw_string(font, Vector2(42, 52), "浮糖岛    /    积木实验室", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("fff1ca"))
+	ui.draw_string(font, Vector2(43, 86), "0%d    %s" % [layout + 1, LAYOUTS[layout]], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("99e3da"))
+	ui.draw_string(font, Vector2(0, 53), "%s     ·     活动 %d / %d" % [status, awake, starts.size()], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 42, 20, Color("fff1ca"))
+	var help = "空格  松开积木      R  重置      Tab  换造型      拖动  旋转      滚轮  缩放      Esc  退出"
+	ui.draw_rect(Rect2(0, size.y - 69, size.x, 69), Color("11253ee8"))
+	ui.draw_string(font, Vector2(0, size.y - 28), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color("f5f7fb"))
