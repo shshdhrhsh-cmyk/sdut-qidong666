@@ -108,7 +108,7 @@ func make_dust():
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	puff.material = mat
 	var gradient = Gradient.new()
-	gradient.colors = PackedColorArray([Color("fff4daaa"), Color("fff7ef00")])
+	gradient.colors = PackedColorArray([Color("fff4dacc"), Color("fff7ef00")])
 	for i in DUST_LIMIT:
 		var cloud = CPUParticles3D.new()
 		cloud.emitting = false
@@ -117,11 +117,11 @@ func make_dust():
 		cloud.lifetime = 0.85
 		cloud.explosiveness = 0.86
 		cloud.direction = Vector3.UP
-		cloud.spread = 78
+		cloud.spread = 45
 		cloud.initial_velocity_min = 1.8
 		cloud.initial_velocity_max = 4.2
 		cloud.gravity = Vector3.DOWN * 1.2
-		cloud.scale_amount_min = 0.28
+		cloud.scale_amount_min = 0.4
 		cloud.scale_amount_max = 0.88
 		cloud.color_ramp = gradient
 		cloud.mesh = puff
@@ -213,7 +213,9 @@ func _physics_process(dt):
 			continue
 		if dust_count < DUST_LIMIT and body.position.y < 0.56 and body.linear_velocity.y < -2.0:
 			var cloud = clouds[dust_count]
-			cloud.position = body.position + body.position.slide(Vector3.UP).normalized() * 0.5
+			var outward = body.position.slide(Vector3.UP).normalized()
+			cloud.position = body.position + outward * 0.8
+			cloud.direction = (outward + Vector3.UP * 0.52).normalized()
 			cloud.show()
 			cloud.emitting = true
 			cloud.restart()

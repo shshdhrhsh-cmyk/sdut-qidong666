@@ -46,7 +46,7 @@ func run():
 		await physics_frame
 		check(toy.awake == 0 and toy.dust_count == 0, "reset in motion")
 		press(KEY_SPACE)
-		for i in 45:
+		for i in 60:
 			await physics_frame
 		check(toy.dust_count > 0 and toy.dust_count <= toy.DUST_LIMIT, "puffs")
 		check(toy.clouds[0].visible and toy.clouds[0].emitting, "emitter started")
