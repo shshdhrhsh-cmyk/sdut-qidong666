@@ -35,6 +35,8 @@ var mat_node = Node3D.new()
 var score = 0
 var records = {}
 var challenge = false
+var buttons = {}
+var caught_paint = ShaderMaterial.new()
 
 func _ready():
 	original_time_scale = Engine.time_scale
@@ -43,6 +45,8 @@ func _ready():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei"])
 	paint.shader = preload("res://sandbox/sugar.gdshader")
+	caught_paint.shader = paint.shader
+	caught_paint.set_shader_parameter("caught", true)
 	proxy_shape.size = Vector3(0.954, 0.796, 0.832)
 	make_stage()
 	make_dust()
@@ -56,6 +60,7 @@ func _ready():
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui.draw.connect(draw_ui)
+	make_controls()
 	reset()
 
 func shape(node: Node3D, mesh: Mesh, pos: Vector3, tone = ""):
@@ -155,12 +160,14 @@ func move_mat(key: Key):
 	var p = mat_node.position + axis.rotated(Vector3.UP, yaw) * 0.42
 	mat_node.position = p.slide(Vector3.UP).limit_length(8.9 - MAT_RADIUS) + Vector3.UP * 0.04
 
-func count_landings() -> int:
+func count_landings(highlight := false) -> int:
 	var total = 0
 	for piece in pieces:
 		var offset = (piece.position - mat_node.position).slide(Vector3.UP)
 		if piece.visible and offset.length_squared() <= MAT_RADIUS * MAT_RADIUS:
 			total += 1
+			if highlight:
+				piece.get_child(1).material_override = caught_paint
 	return total
 
 func _exit_tree():
@@ -228,6 +235,7 @@ func tile(center: Vector3, angle: float, tone: int, tilt := 0.0):
 			pieces.append(piece)
 		var body = pieces[index]
 		body.get_child(1).mesh = meshes[key]
+		body.get_child(1).material_override = null
 		var initial = Transform3D(basis3, center + basis3.x * (side * 0.484))
 		starts.append(initial)
 		body.freeze = true
@@ -256,6 +264,7 @@ func reset():
 		3: pinwheel()
 		4: cake()
 	assert(starts.size() == LIMIT)
+	update_controls()
 	ui.queue_redraw()
 
 func rainbow():
@@ -339,9 +348,10 @@ func _physics_process(dt):
 	if elapsed > 1.0 and active == 0:
 		settled = true
 		if challenge:
-			score = count_landings()
+			score = count_landings(true)
 			records[layout] = maxi(records.get(layout, 0), score)
 		set_physics_process(false)
+		update_controls()
 		ui.queue_redraw()
 
 func move_camera():
@@ -349,47 +359,109 @@ func move_camera():
 	camera.position = focus + Vector3(0, sin(elevation), cos(elevation)).rotated(Vector3.UP, yaw) * radius
 	camera.look_at(focus)
 
+func make_controls():
+	var strip = HBoxContainer.new()
+	ui.add_child(strip)
+	strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	strip.offset_top = -82
+	strip.offset_bottom = -35
+	strip.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip.add_theme_constant_override("separation", 12)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for key in [KEY_SPACE, KEY_R, KEY_TAB, KEY_G, KEY_S, KEY_C, KEY_HOME]:
+		var button = Button.new()
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.custom_minimum_size = Vector2(156, 44)
+		button.add_theme_font_override("font", font)
+		button.add_theme_font_size_override("font_size", 19)
+		var primary = key == KEY_SPACE
+		for state in ["normal", "hover", "pressed", "disabled"]:
+			var panel = StyleBoxFlat.new()
+			panel.set_corner_radius_all(11)
+			var tint = Color("ffce84") if primary else Color("254563")
+			if state == "hover":
+				tint = tint.lightened(0.18)
+			elif state == "pressed" or state == "disabled":
+				tint = tint.darkened(0.24)
+			panel.bg_color = tint
+			button.add_theme_stylebox_override(state, panel)
+			var prop = "font_color" if state == "normal" else "font_" + state + "_color"
+			button.add_theme_color_override(prop, Color("182b42") if primary else Color("e7f3f8"))
+		button.pressed.connect(act.bind(key))
+		buttons[key] = button
+		strip.add_child(button)
+
+func update_controls():
+	buttons[KEY_SPACE].text = "空格  再来一次" if settled else ("空格  松开积木" if elapsed < 0 else "正在下落")
+	buttons[KEY_SPACE].disabled = not settled and elapsed >= 0
+	buttons[KEY_R].text = "R  重置"
+	buttons[KEY_TAB].text = "Tab  换造型"
+	buttons[KEY_G].text = "G  退出挑战" if challenge else "G  接糖挑战"
+	buttons[KEY_S].text = "S  恢复原速" if slow else "S  慢放"
+	buttons[KEY_C].text = "C  切到精细" if reduced else "C  切到流畅"
+	buttons[KEY_HOME].text = "Home  复位视角"
+
+func act(key: Key):
+	match key:
+		KEY_SPACE:
+			if settled:
+				reset()
+			if elapsed < 0:
+				elapsed = 0.0
+				set_physics_process(true)
+				ui.queue_redraw()
+		KEY_G:
+			challenge = not challenge
+			mat_node.visible = challenge
+			reset()
+		KEY_S:
+			slow = not slow
+			Engine.time_scale = original_time_scale * (0.35 if slow else 1.0)
+			ui.queue_redraw()
+		KEY_C:
+			reduced = not reduced
+			paint.set_shader_parameter("reduced", reduced)
+			caught_paint.set_shader_parameter("reduced", reduced)
+			key_light.shadow_enabled = not reduced
+			get_viewport().msaa_3d = Viewport.MSAA_DISABLED if reduced else original_msaa
+			ui.queue_redraw()
+		KEY_R:
+			reset()
+		KEY_TAB:
+			layout = (layout + 1) % LAYOUTS.size()
+			reset()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			layout = key - KEY_1
+			reset()
+		KEY_HOME:
+			yaw = 0.42
+			elevation = 0.39
+			radius = 23.0
+			move_camera()
+		KEY_ESCAPE:
+			get_tree().quit()
+	update_controls()
+
 func _input(event):
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
 		if challenge and elapsed < 0:
 			move_mat(event.keycode)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_SPACE:
-				if elapsed < 0:
-					elapsed = 0.0
-					set_physics_process(true)
-					ui.queue_redraw()
-			KEY_G:
-				challenge = not challenge
-				mat_node.visible = challenge
-				reset()
-			KEY_S:
-				slow = not slow
-				Engine.time_scale = original_time_scale * (0.35 if slow else 1.0)
-				ui.queue_redraw()
-			KEY_C:
-				reduced = not reduced
-				paint.set_shader_parameter("reduced", reduced)
-				key_light.shadow_enabled = not reduced
-				get_viewport().msaa_3d = Viewport.MSAA_DISABLED if reduced else original_msaa
-				ui.queue_redraw()
-			KEY_R:
-				reset()
-			KEY_TAB:
-				layout = (layout + 1) % LAYOUTS.size()
-				reset()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
-				layout = event.keycode - KEY_1
-				reset()
-			KEY_ESCAPE:
-				get_tree().quit()
+		act(event.keycode)
+
+func _unhandled_input(event):
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		yaw -= event.relative.x * 0.008
 		elevation = clampf(elevation + event.relative.y * 0.006, 0.1, 1.38)
 		move_camera()
 	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT and challenge and elapsed < 0:
+			var ray = camera.project_ray_normal(event.position)
+			var hit = Plane(Vector3.UP, 0.0).intersects_ray(camera.global_position, ray)
+			if hit != null and hit.length() <= 9.0:
+				mat_node.position = hit.limit_length(8.9 - MAT_RADIUS) + Vector3.UP * 0.04
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			radius = clampf(radius + (-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1), 12, 36)
 			move_camera()
@@ -405,12 +477,9 @@ func draw_ui():
 	var modes = ("慢放  0.35×" if slow else "原速  1×") + "     /     " + ("流畅" if reduced else "精细")
 	ui.draw_string(font, Vector2(0, 84), modes, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 42, 19, mint)
 	if challenge:
-		var tip = "用方向键移动糖盘，猜猜哪里落糖最多" if elapsed < 0 else "糖盘已锁定，等待积木落定"
+		var tip = "右键点选或用方向键移盘，猜哪里落糖最多" if elapsed < 0 else "糖盘已锁定，等待积木落定"
 		if settled:
 			tip = "接到 %d 块    ·    此造型最佳 %d 块    ·    R 再试" % [score, records[layout]]
 		ui.draw_string(font, Vector2(0, 56), tip, HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, cream)
 	ui.draw_rect(Rect2(0, size.y - 92, size.x, 92), Color("10213bea"))
-	var action = "G  退出接糖" if challenge else "G  接糖挑战"
-	var help = "空格  松开积木      R  重置      Tab / 1–5  换造型      %s      S  慢放      C  画质" % action
-	ui.draw_string(font, Vector2(0, size.y - 54), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, Color("f5f7fb"))
-	ui.draw_string(font, Vector2(0, size.y - 20), "左键拖动  旋转视角      滚轮  缩放      Esc  退出", HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, mint)
+	ui.draw_string(font, Vector2(0, size.y - 11), "1–5  选择造型      左键拖动  旋转视角      滚轮  缩放      Esc  退出", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, mint)

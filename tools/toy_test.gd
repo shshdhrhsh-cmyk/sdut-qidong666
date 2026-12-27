@@ -80,8 +80,28 @@ func run():
 		press(KEY_R)
 	check(toy.get_child_count() == initial_count and first == toy.pieces[0], "reuse")
 	check(toy.meshes.size() == resources, "cached meshes")
-	press(KEY_G)
+	await process_frame
+	var click = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = toy.buttons[KEY_G].get_global_rect().get_center()
+	click.pressed = true
+	root.push_input(click, true)
+	click = click.duplicate()
+	click.pressed = false
+	root.push_input(click, true)
 	check(toy.challenge and toy.mat_node.visible, "mat on")
+	toy.radius = 15.0
+	press(KEY_HOME)
+	check(toy.radius == 23.0, "camera home")
+	var pointer = InputEventMouseButton.new()
+	pointer.button_index = MOUSE_BUTTON_RIGHT
+	pointer.pressed = true
+	pointer.position = toy.camera.unproject_position(Vector3(0.0, 0.0, 2.4))
+	root.push_input(pointer, true)
+	check(toy.mat_node.position.distance_to(Vector3(0, 0.04, 2.4)) < 0.01, "point to place")
+	pointer = pointer.duplicate()
+	pointer.pressed = false
+	root.push_input(pointer, true)
 	var origin = toy.mat_node.position
 	for i in 40:
 		press(KEY_RIGHT)
@@ -104,13 +124,19 @@ func run():
 	check(toy.dust_count <= 4, "reduced puffs")
 	await snapshot("smooth")
 	press(KEY_C)
-	if DisplayServer.get_name() == "headless":
-		for i in 900:
-			await physics_frame
-		check(toy.settled and toy.score == toy.count_landings(), "score settled")
-		print("Mat score ", toy.score)
-		press(KEY_R)
-		check(toy.records.has(toy.layout) and toy.score == 0, "best score")
+	for i in 900:
+		if toy.settled:
+			break
+		await physics_frame
+	await snapshot("score")
+	check(toy.settled and toy.score == toy.count_landings(), "score settled")
+	check(toy.score > 0, "nonempty catch")
+	var marked = toy.pieces.filter(func(p): return p.get_child(1).material_override != null)
+	check(marked.size() == toy.score, "highlight")
+	print("Mat score ", toy.score)
+	press(KEY_R)
+	check(toy.pieces.all(func(p): return p.get_child(1).material_override == null), "clear highlights")
+	check(toy.records.has(toy.layout) and toy.score == 0, "best score")
 	press(KEY_S)
 	press(KEY_C)
 	toy.free()
