@@ -1,12 +1,22 @@
-# 稷下漫步 · 山东理工大学西校区 V1.4.1
+# 稷下漫步 · 浮糖岛与普通漫步优化
 
-这是当前 Windows 单人版的可编辑工程。请用 **Godot 4.8 stable** 打开 [Godot/project.godot](Godot/project.godot)，等导入结束后按 F5。入口为 [campus.tscn](Godot/campus.tscn)，大部分校园在运行时用脚本生成，编辑器里只显示少量节点是正常现象。
+[**下载第二阶段可编辑工程**](downloads/Jixia-Phase2-Godot48.zip) · [浮糖岛上手指南](docs/phase2/PLAY.md) · [第一阶段对比](docs/phase1/README.md)
 
-## 第一阶段 · 浮糖岛与漫步优化
+请在 GitHub 文件页点击 **Download raw file**，解压后用 **Godot 4.8 stable** 导入 [Godot/project.godot](Godot/project.godot)。新版压缩包内的 `SOURCE.txt` 记录了源码提交 `75b20e9`。根目录的两个中文 ZIP、静态 GLB 和网页属于历史版本。
 
-- **F5** 继续进入普通漫步。按 **C** 切换精细与流畅画质。
-- 在编辑器中打开 [Godot/sandbox/play.tscn](Godot/sandbox/play.tscn)，按 **F6** 运行独立的积木沙盒。空格松开积木，R 重置，Tab 换造型，按住鼠标左键拖动旋转，滚轮缩放，Esc 退出。
-- [同机位前后对比、普通漫步基线和复现命令](docs/phase1/README.md)。本分支以根目录的 Godot 工程为准，旧版压缩包没有更新。
+| 想玩什么 | 从编辑器启动 | 开始操作 |
+| --- | --- | --- |
+| 浮糖岛 | 打开 [sandbox/play.tscn](Godot/sandbox/play.tscn)，按 F6 | 按 1–5 换造型，空格松开积木，R 重置，S 慢放，C 切画质 |
+| 接糖挑战 | 在浮糖岛点击「接糖挑战」或按 G | 右键点选落点或用方向键移盘，按空格锁定。落定后看哪些糖块亮起 |
+| 校园漫步 | 按 F5 进入 [campus.tscn](Godot/campus.tscn) | WASD 移动，1、2、5 到图书馆、南门、稷下湖，C 切画质 |
+
+![彩虹拱廊](docs/phase2/toy/toy2.png)
+
+浮糖岛是单独运行的虚构积木游戏。五套造型共用 96 个刚体，校园不加载这个场景。校园保留原有角色和树位，主要优化了远处行人的动画计算、同类网格复用、植被初始化与表面材质。
+
+## 原 V1.4.1 交接资料
+
+以下保留原版的说明、历史待办和截图。第二阶段的操作以本页上方和上手指南为准。
 
 [操作与工程说明](操作与工程说明.txt) · [上一轮建模资料与近似范围](docs/references.md) · [校园俯视图](docs/v141/plan.png)
 
