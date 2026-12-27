@@ -85,6 +85,7 @@ func run():
 	check(toy.mat_node.position.length() < 7.0 and origin != toy.mat_node.position, "bounded mat")
 	for i in 15:
 		press(KEY_LEFT)
+	await snapshot("mat")
 	var chosen = toy.mat_node.position
 	press(KEY_S)
 	press(KEY_C)
@@ -98,6 +99,7 @@ func run():
 	for i in 60:
 		await physics_frame
 	check(toy.dust_count <= 4, "reduced puffs")
+	await snapshot("smooth")
 	press(KEY_C)
 	if DisplayServer.get_name() == "headless":
 		for i in 900:

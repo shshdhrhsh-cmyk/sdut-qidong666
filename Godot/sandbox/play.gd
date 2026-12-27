@@ -12,7 +12,8 @@ var pieces: Array[RigidBody3D] = []
 var starts: Array[Transform3D] = []
 var clouds: Array[CPUParticles3D] = []
 var meshes = {}
-var paint = StandardMaterial3D.new()
+var paint = ShaderMaterial.new()
+var next_cloud = 0.0
 var proxy_shape = BoxShape3D.new()
 var layout = 0
 var elapsed = -1.0
@@ -41,8 +42,7 @@ func _ready():
 	get_window().title = "浮糖岛  /  积木实验室"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Noto Sans CJK SC", "SimHei"])
-	paint.vertex_color_use_as_albedo = true
-	paint.roughness = 0.52
+	paint.shader = preload("res://sandbox/sugar.gdshader")
 	proxy_shape.size = Vector3(0.954, 0.796, 0.832)
 	make_stage()
 	make_dust()
@@ -71,8 +71,12 @@ func shape(node: Node3D, mesh: Mesh, pos: Vector3, tone = ""):
 
 func make_stage():
 	var env = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("18304a")
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_32
+	var sky_material = ShaderMaterial.new()
+	sky_material.shader = preload("res://sandbox/night.gdshader")
+	env.sky.sky_material = sky_material
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("dce5ff")
 	env.ambient_light_energy = 0.52
@@ -107,12 +111,23 @@ func make_stage():
 		shape(stage, ring, Vector3.DOWN * 0.02, "c7eddf")
 	var tick = BoxMesh.new()
 	tick.size = Vector3(0.08, 0.025, 0.32)
-	for i in 48:
-		var angle = TAU * i / 48.0
-		var marker = shape(stage, tick, Vector3(0, 0, 8.2).rotated(Vector3.UP, angle), "fef4c8" if i == 0 else "")
-		marker.rotation.y = angle
+	var marks = MultiMeshInstance3D.new()
+	var ticks = MultiMesh.new()
+	ticks.transform_format = MultiMesh.TRANSFORM_3D
+	ticks.instance_count = 48
+	var gold = StandardMaterial3D.new()
+	gold.albedo_color = Color("fef4c8")
+	tick.material = gold
+	ticks.mesh = tick
+	for i in ticks.instance_count:
+		var angle = TAU * i / ticks.instance_count
+		var basis3 = Basis(Vector3.UP, angle)
 		if i % 4 != 0:
-			marker.scale.z = 0.36
+			basis3 = basis3.scaled_local(Vector3(1, 1, 0.36))
+		ticks.set_instance_transform(i, Transform3D(basis3, Vector3(0, 0, 8.2).rotated(Vector3.UP, angle)))
+	marks.multimesh = ticks
+	marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(marks)
 
 func make_mat():
 	add_child(mat_node)
@@ -162,7 +177,12 @@ func make_dust():
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	puff.material = mat
 	var gradient = Gradient.new()
-	gradient.colors = PackedColorArray([Color("fff4dacc"), Color("fff7ef00")])
+	gradient.colors = PackedColorArray([Color("ffce8ddd"), Color("fff7ef00")])
+	gradient.add_point(0.24, Color("fff2d998"))
+	var expansion = Curve.new()
+	expansion.add_point(Vector2(0, 0.18))
+	expansion.add_point(Vector2(0.45, 0.95))
+	expansion.add_point(Vector2(1, 1))
 	for i in DUST_LIMIT:
 		var cloud = CPUParticles3D.new()
 		cloud.emitting = false
@@ -178,6 +198,7 @@ func make_dust():
 		cloud.scale_amount_min = 0.4
 		cloud.scale_amount_max = 0.88
 		cloud.color_ramp = gradient
+		cloud.scale_amount_curve = expansion
 		cloud.mesh = puff
 		cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(cloud)
@@ -224,6 +245,7 @@ func reset():
 	move_camera()
 	awake = 0
 	dust_count = 0
+	next_cloud = 0.0
 	for cloud in clouds:
 		cloud.hide()
 		cloud.emitting = false
@@ -299,11 +321,13 @@ func _physics_process(dt):
 			body.freeze = true
 			body.hide()
 			continue
-		if dust_count < (4 if reduced else DUST_LIMIT) and body.position.y < 0.56 and body.linear_velocity.y < -2.0:
+		if elapsed >= next_cloud and dust_count < (4 if reduced else DUST_LIMIT) and absf(body.position.y - 0.52) < 0.14 and body.linear_velocity.y < -2.0:
 			var cloud = clouds[dust_count]
 			var outward = body.position.slide(Vector3.UP).normalized()
 			cloud.position = body.position + outward * 0.8
 			cloud.direction = (outward + Vector3.UP * 0.52).normalized()
+			cloud.initial_velocity_max = clampf(-body.linear_velocity.y * 0.7, 3.5, 5.0)
+			next_cloud = elapsed + 0.07
 			cloud.show()
 			cloud.emitting = true
 			cloud.restart()
@@ -347,6 +371,7 @@ func _input(event):
 				ui.queue_redraw()
 			KEY_C:
 				reduced = not reduced
+				paint.set_shader_parameter("reduced", reduced)
 				key_light.shadow_enabled = not reduced
 				get_viewport().msaa_3d = Viewport.MSAA_DISABLED if reduced else original_msaa
 				ui.queue_redraw()
