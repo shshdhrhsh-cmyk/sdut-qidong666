@@ -41,6 +41,11 @@ func run():
 	var first_far = g.grove.distant_groups[0][0]
 	var far_mesh = first_far.mesh
 	var fine_vertices = far_mesh.surface_get_array_len(0)
+	var decor = g.rounded_scenery[0][0]
+	var hedge = g.grove.hedge_groups[0].multimesh
+	var original_decor = decor.mesh
+	var original_hedge = hedge.mesh
+	var original_count = decor.instance_count
 	var graphical = DisplayServer.get_name() != "headless"
 	for index in [0, 1, 4]:
 		tap(KEY_1 + index)
@@ -58,6 +63,10 @@ func run():
 			check(travel > 1 and travel < 3, "walk " + str(index))
 		tap(KEY_C)
 		check(g.reduced and root.msaa_3d == Viewport.MSAA_DISABLED, "smooth")
+		check(decor.mesh != original_decor and decor.instance_count == original_count, "decor LOD")
+		check(decor.mesh.material == original_decor.material, "shared material")
+		check(hedge.mesh != original_hedge, "hedge LOD")
+		check(g.finishes[0].get_shader_parameter("economy"), "smooth material")
 		check(first_far.mesh.surface_get_array_len(0) < fine_vertices, "far LOD")
 		check(g.daylight.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "two cascades")
 		if graphical:
@@ -70,6 +79,8 @@ func run():
 		check(g.daylight.directional_shadow_mode == shadow_mode, "restore shadow mode")
 		check(g.daylight.directional_shadow_max_distance == shadow_range, "restore shadow range")
 		check(g.daylight.directional_shadow_split_1 == shadow_split, "restore first split")
+		check(decor.mesh == original_decor and hedge.mesh == original_hedge, "restore scenery")
+		check(not g.finishes[0].get_shader_parameter("economy"), "restore material")
 		check(first_far.mesh == far_mesh, "restore far mesh")
 		check(not g.reduced and root.msaa_3d == Viewport.MSAA_2X, "fine")
 	print("Walk checks, graphical=", graphical, " failures ", failures)

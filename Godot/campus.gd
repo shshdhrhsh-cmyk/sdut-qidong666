@@ -6,6 +6,7 @@ var finishes=[]
 var lamp_points=[]
 var static_nodes=[]
 var small_scenery=[]
+var rounded_scenery=[]
 const SCENERY_RANGE=330.
 const FINE_SHADOW_RANGE=240.
 var lamp_nodes=[]
@@ -147,6 +148,7 @@ func flush():
 			if key in [STONE,WALL,"b77865","ab6e5b","ca9180","c38f86","ce9a85","b67a64","e3c4a6","ead7bd","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:mode=7
 			if key in [GLASS,"245465"]:
 				mode=5
+				finish.set_shader_parameter("blue_glass",key=="245465")
 				window_mats.append(finish)
 			finish.set_shader_parameter("mode",mode)
 			m.material=finish
@@ -160,10 +162,28 @@ func flush():
 				cell=Vector3i(floori(tr.origin.x/245),1,floori(tr.origin.z/245))
 			if not cells.has(cell): cells[cell]=[]
 			cells[cell].append(tr)
+		# Small round decorations only. Keep one shared material and the original
+		# MultiMesh, instance order and transforms when swapping prototypes.
+		var rounded=[]
 		for cell in cells:
 			var mm=MultiMesh.new()
 			mm.transform_format=MultiMesh.TRANSFORM_3D
-			mm.mesh=m
+			if cell.y==1 and kind in [1,2,3]:
+				if rounded.is_empty():
+					for low in [false,true]:
+						var prototype=m.duplicate()
+						if kind==2:
+							prototype.radial_segments=6 if low else 8
+							prototype.rings=2 if low else 3
+						elif kind==1:
+							prototype.radial_segments=12 if low else 24
+						else:
+							prototype.radial_segments=7 if low else 9
+						rounded.append(prototype)
+				mm.mesh=rounded[0]
+				rounded_scenery.append([mm,rounded])
+			else:
+				mm.mesh=m
 			mm.instance_count=cells[cell].size()
 			for i in mm.instance_count:
 				var tr=cells[cell][i]
@@ -3368,6 +3388,10 @@ func eye_view(p):
 func low_detail():
 	reduced=not reduced
 	grove.reduce_detail(reduced)
+	for entry in rounded_scenery:
+		entry[0].mesh=entry[1][1 if reduced else 0]
+	for finish in finishes:
+		finish.set_shader_parameter("economy",reduced)
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
 	cam.environment.ssao_enabled=not reduced
 	cam.environment.glow_enabled=not reduced

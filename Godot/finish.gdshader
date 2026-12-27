@@ -1,6 +1,8 @@
 shader_type spatial;
 uniform vec4 tone:source_color;
 uniform int mode;
+uniform bool economy = false;
+uniform bool blue_glass = false;
 uniform sampler2D woodland : hint_default_black,filter_linear_mipmap,repeat_disable;
 uniform float afterglow=0.;
 uniform float rain=0.;
@@ -21,8 +23,10 @@ float n(vec2 pos){
 }
 float fbm(vec2 pos){
 	float f=0.;float a=.5;
-	for(int i=0;i<3;i++){f+=n(pos)*a;pos=mat2(vec2(1.6,1.2),vec2(-1.2,1.6))*pos;a*=.5;}
-	return f;
+	for(int i=0;i<2;i++){f+=n(pos)*a;pos=mat2(vec2(1.6,1.2),vec2(-1.2,1.6))*pos;a*=.5;}
+	// Keep mean brightness when omitting the highest octave.
+	if(economy) return f + .0625;
+	return f + n(pos)*a;
 }
 void fragment(){
 	vec3 c=tone.rgb;
@@ -34,7 +38,7 @@ void fragment(){
 	float grain=0.;
 	float med=0.;
 	float blot=0.;
-	if(mode<=1){
+	if(mode==0 || (mode==1 && near_detail>0.)){
 		grain=hash(floor(u*26.));
 		med=fbm(u*.28);
 	}
@@ -49,7 +53,8 @@ void fragment(){
 		float footprint=max(fwidth(grid.x),fwidth(grid.y));
 		float seam=smoothstep(.468,.498,max(e.x,e.y))*(1.-smoothstep(.08,.48,footprint));
 		float tile_var=hash(floor(grid));
-		float stone_m=fbm(u*1.8);
+		float stone_m=.44;
+		if(!economy || near_detail>0.) stone_m=fbm(u*1.8);
 		c*=(.79+.11*blot+.06*med+near_detail*(.11*(tile_var-.45)-.34*seam+.045*(grain-.5))+.04*(stone_m-.5));
 		// Subtle warm-cool variation across wide plazas
 		c=mix(c,c*vec3(.96,.94,.91),smoothstep(.4,.8,blot)*.35);
@@ -57,7 +62,8 @@ void fragment(){
 		c=mix(c,vec3(.82,.88,.93),winter*(.28+.55*blot));
 	}else if(mode==1){
 		// Realistic dark slate asphalt with aggregate micro-texture and subtle wear
-		float agg=n(u*11.)*.22+n(u*29.)*.16+grain*.18;
+		float agg=0.;
+		if(near_detail>0.) agg=n(u*11.)*.22+n(u*29.)*.16+grain*.18;
 		float wear=fbm(u*vec2(.045,.11));
 		float crack=smoothstep(.482,.499,abs(n(u*.42+.18*med)-.5));
 		c*=mix(0.46,0.68,wear);
@@ -71,9 +77,10 @@ void fragment(){
 		// Manicured campus lawn with mowing stripes, natural olive/meadow tones & fine turf texture
 		float stripe=0.5+0.5*sin((u.x*0.38+u.y*0.09)*1.0);
 		float lawn_patch=fbm(u*.022);
-		float turf=fbm(u*.45);
+		float turf=.44;
+		if(!economy || mid_detail>0.) turf=mix(.44,fbm(u*.45),economy ? mid_detail : 1.);
 		float blade=0.;
-		if(near_detail>0.) blade=n(u*5.5)*.6+n(u*16.)*.4;
+		if(near_detail>0.) blade=n(u*5.5)*.6+(economy ? .2 : n(u*16.)*.4);
 		vec3 deep_g=vec3(.045,.102,.028);
 		vec3 mid_g=vec3(.082,.158,.041);
 		vec3 warm_g=vec3(.132,.182,.048);
@@ -158,6 +165,12 @@ void fragment(){
 		float canopy=1.-smoothstep(3.,19.,p.y+wave_r*5.);
 		refl=mix(refl,vec3(.072,.14,.126),canopy*.62);
 		c=mix(interior,refl,clamp((fres+.17)*(.55+.35*wave_r)*(1.-afterglow*.65),.12,.82));
+		// Cooler blue glazing, with the strongest sky reflection above tree level.
+		if(blue_glass){
+			float sky_band=smoothstep(3.,18.,p.y+2.*wave_r);
+			vec3 cool=mix(vec3(.036,.093,.139),skycolor*vec3(.50,.68,.84),sky_band);
+			c=mix(c,cool,(.32+.12*sky_band)*(1.-afterglow));
+		}
 		// Subtle vertical spandrel recess shadow
 		float bay=fract(glass.x/3.6);
 		float bevel=smoothstep(.0,.09,min(bay,1.-bay));
@@ -180,7 +193,8 @@ void fragment(){
 		vec2 face=vec2(face_x,p.y);
 		vec2 panel=face/vec2(1.8,.9);
 		float m=max(abs(fract(panel.x)-.5),abs(fract(panel.y)-.5));
-		float worn=fbm(face*vec2(.9,.16));
+		float worn=.44;
+		if(!economy || mid_detail>0.) worn=fbm(face*vec2(.9,.16));
 		c*=.90+.08*hash(floor(panel))+.07*(worn-.45)+near_detail*(.06*(hash(floor(face*32.))-.5)-.17*smoothstep(.472,.498,m));
 		// Soft ground-level ambient occlusion
 		c*=.72+.28*smoothstep(0.,2.4,p.y);

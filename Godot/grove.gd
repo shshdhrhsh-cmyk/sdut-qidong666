@@ -11,6 +11,7 @@ var all=[]
 var detail_groups=[]
 var distant_groups=[]
 var hedge_groups=[]
+var hedge_meshes=[]
 # Per-instance colour keeps mixed stands in a small number of batches.
 var palette=["396638","658340","28583a","928340","995441","53803e","2e583d","376136","5a843d","718c3c"]
 var colors=[]
@@ -127,10 +128,12 @@ func create_tree(kind,faraway,minimum=false):
 	rng.seed=733+kind
 	var slim=kind==1
 	if kind==2:
-		for j in 8:
-			var x=(j%4-1.5)*.247
-			var z=(floori(j/4.)-.5)*.41
-			crown(Vector3(x,.46,z),Vector3(.25,.51,.35),Color.WHITE*rng.randf_range(.72,1.03),true)
+		var columns=2 if minimum else 4
+		var size=Vector3(.39 if minimum else .25,.51,.37)
+		for j in columns*2:
+			var x=(j%columns+.5)/columns-.5
+			var z=(floori(float(j)/columns)-.5)*.41
+			crown(Vector3(x,.46,z),size,Color.WHITE*rng.randf_range(.72,1.03),true,true)
 	else:
 		var r=.013 if slim else .032
 		var trunk=Color(.75,.71,.60,0)
@@ -198,7 +201,8 @@ func bake(world):
 	# Reuse both MultiMesh slots. Only their shared prototype meshes change.
 	for i in 2:
 		variants.append([create_tree(i,false),create_tree(i,true),create_tree(i,true,true)])
-	variants.append([create_tree(2,false)])
+	hedge_meshes=[create_tree(2,false),create_tree(2,false,true)]
+	variants.append(hedge_meshes)
 	for key in flora:
 		var shrub=key.z==2
 		if flora[key].is_empty():continue
@@ -238,5 +242,6 @@ func reduce_detail(on):
 	for entry in distant_groups:
 		entry[0].mesh=entry[1][2 if on else 1]
 	for inst in hedge_groups:
+		inst.multimesh.mesh=hedge_meshes[1 if on else 0]
 		inst.visibility_range_end=125 if on else 248
 		inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
