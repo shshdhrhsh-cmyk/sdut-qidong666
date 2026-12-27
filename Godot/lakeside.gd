@@ -26,6 +26,7 @@ static func dry(p: Vector2) -> bool:
 
 static func height(m, u, v):
 	var r = u*u + v*v
+	if r >= 1.: return -.035
 	var variation = .13*sin(5.*u+v) + .085*sin(6.*v-3.*u)
 	if m[0]!=531.:
 		# Warp the interior but preserve the exact zero-height footprint.

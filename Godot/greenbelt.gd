@@ -9,6 +9,8 @@ var rng=RandomNumberGenerator.new()
 var thinning=RandomNumberGenerator.new()
 var obstacles={}
 var spacing={}
+var entry_clearance={}
+const EMPTY_CELL=[]
 var planted=[]
 var borders=[]
 var counts={}
@@ -53,6 +55,14 @@ func bind(world):
 	rng.seed=195608
 	thinning.seed=14176
 	coverage.resize(1024*768)
+	# Index all cells intersecting each six-unit exclusion circle once.
+	for v in g.SPAWNS+g.DOORS:
+		var pt=Vector2(v.x,v.z)
+		for x in range(floori((pt.x-6.)/24.),floori((pt.x+6.)/24.)+1):
+			for z in range(floori((pt.y-6.)/24.),floori((pt.y+6.)/24.)+1):
+				var cell=Vector2i(x,z)
+				if not entry_clearance.has(cell):entry_clearance[cell]=[]
+				entry_clearance[cell].append(pt)
 	for co in g.solids.get_children():
 		if not co.shape is BoxShape3D:continue
 		var h=co.shape.size*.5
@@ -100,15 +110,15 @@ func reserve(p):
 	if not spacing.has(key):spacing[key]=[]
 	spacing[key].append(p)
 
-func clear_of_trees(p,dist):
+func clear_of_trees(p:Vector2,dist:float)->bool:
 	var key=Vector2i((p/8.).floor())
 	for i in range(-1,2):
 		for j in range(-1,2):
-			for pt in spacing.get(key+Vector2i(i,j),[]):
+			for pt in spacing.get(key+Vector2i(i,j),EMPTY_CELL):
 				if pt.distance_squared_to(p)<dist*dist:return false
 	return true
 
-func protected_area(x,z):
+func protected_area(x:float,z:float)->bool:
 	if z>295. and absf(x-710.)<39.:return true
 	if z< -1062. and (absf(x-306.)<23. or absf(x-12.)<16.):return true
 	if absf(z+410.)<24. and (x< -663. or x>1194.):return true
@@ -129,18 +139,16 @@ func protected_area(x,z):
 	if x>375 and x<596 and z< -930 and z> -1060:return true
 	return false
 
-func clear_site(p,pad):
+func clear_site(p:Vector2,pad:float)->bool:
 	if protected_area(p.x,p.y) or g.wet(Vector3(p.x,0,p.y)):return false
-	for v in g.SPAWNS:
-		if p.distance_squared_to(Vector2(v.x,v.z))<36.:return false
-	for v in g.DOORS:
-		if p.distance_squared_to(Vector2(v.x,v.z))<36.:return false
 	var key=Vector2i((p/24.).floor())
-	for item in g.paving.get(key,[]):
+	for pt in entry_clearance.get(key,EMPTY_CELL):
+		if p.distance_squared_to(pt)<36.:return false
+	for item in g.paving.get(key,EMPTY_CELL):
 		var d=(p-item[0]).rotated(item[3]).abs()
 		var r=item[1]+Vector2.ONE*pad
 		if d.x<r.x and d.y<r.y and (not item[4] or (d/r).length_squared()<1.):return false
-	for o in obstacles.get(key,[]):
+	for o in obstacles.get(key,EMPTY_CELL):
 		var d=(p-o[0]).rotated(o[2]).abs()-o[1]
 		if maxf(d.x,d.y)<pad+1.:return false
 	return true
@@ -270,5 +278,6 @@ func build(world):
 	print("Greenbelt ",counts," trees ",planted.size()," shrub groups ",borders.size()," all trees ",g.grove.tree_count)
 	obstacles.clear()
 	spacing.clear()
+	entry_clearance.clear()
 	pending_shade=false
 
