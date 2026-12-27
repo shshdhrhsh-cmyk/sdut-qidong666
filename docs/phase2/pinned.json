@@ -1,0 +1,130 @@
+[
+  {
+    "version": "base",
+    "animation_us_per_tick": 34.8166666666667,
+    "character_meshes": 926,
+    "character_parts": 926,
+    "idle_loop_us_p50": 571,
+    "idle_loop_us_p95": 5089,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 4258.789
+  },
+  {
+    "version": "new",
+    "animation_us_per_tick": 22.5833333333333,
+    "character_meshes": 34,
+    "character_parts": 926,
+    "idle_loop_us_p50": 685,
+    "idle_loop_us_p95": 5116,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 3234.149
+  },
+  {
+    "version": "new",
+    "animation_us_per_tick": 23.0666666666667,
+    "character_meshes": 34,
+    "character_parts": 926,
+    "idle_loop_us_p50": 534,
+    "idle_loop_us_p95": 4562,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 2776.606
+  },
+  {
+    "version": "base",
+    "animation_us_per_tick": 36.05,
+    "character_meshes": 926,
+    "character_parts": 926,
+    "idle_loop_us_p50": 590,
+    "idle_loop_us_p95": 4711,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 3199.656
+  },
+  {
+    "version": "new",
+    "animation_us_per_tick": 25.15,
+    "character_meshes": 34,
+    "character_parts": 926,
+    "idle_loop_us_p50": 829,
+    "idle_loop_us_p95": 6120,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 3476.834
+  },
+  {
+    "version": "base",
+    "animation_us_per_tick": 42.8166666666667,
+    "character_meshes": 926,
+    "character_parts": 926,
+    "idle_loop_us_p50": 764,
+    "idle_loop_us_p95": 5504,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 3514.636
+  },
+  {
+    "version": "base",
+    "animation_us_per_tick": 47.4333333333333,
+    "character_meshes": 926,
+    "character_parts": 926,
+    "idle_loop_us_p50": 612,
+    "idle_loop_us_p95": 4811,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 3418.817
+  },
+  {
+    "version": "new",
+    "animation_us_per_tick": 22.8666666666667,
+    "character_meshes": 34,
+    "character_parts": 926,
+    "idle_loop_us_p50": 546,
+    "idle_loop_us_p95": 4722,
+    "planting": [
+      12574,
+      13686,
+      4234890760,
+      "3f30dff718522db16a7a0c7c3560c6f2efbc8d1989c00c0b97e51e1f32e849ee"
+    ],
+    "poses": 1066365878,
+    "ready_ms": 3690.0
+  }
+]

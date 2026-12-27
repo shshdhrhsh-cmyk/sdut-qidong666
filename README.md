@@ -1,8 +1,8 @@
 # 稷下漫步 · 浮糖岛与普通漫步优化
 
-[**下载第二阶段可编辑工程**](downloads/Jixia-Phase2-Godot48.zip) · [浮糖岛上手指南](docs/phase2/PLAY.md) · [第一阶段对比](docs/phase1/README.md)
+[**下载第二阶段可编辑工程**](https://raw.githubusercontent.com/shshdhrhsh-cmyk/sdut-qidong666/5783c8ebbd3910080b6bcf53dfd672c086284a25/downloads/Jixia-Phase2-Godot48.zip) · [浮糖岛上手指南](docs/phase2/PLAY.md) · [第二阶段实测与截图](docs/phase2/README.md) · [第一阶段对比](docs/phase1/README.md)
 
-请在 GitHub 文件页点击 **Download raw file**，解压后用 **Godot 4.8 stable** 导入 [Godot/project.godot](Godot/project.godot)。新版压缩包内的 `SOURCE.txt` 记录了源码提交 `75b20e9`。根目录的两个中文 ZIP、静态 GLB 和网页属于历史版本。
+[GitHub 文件页](downloads/Jixia-Phase2-Godot48.zip)也可下载。解压后用 **Godot 4.8 stable** 导入 [Godot/project.godot](Godot/project.godot)。新版压缩包内的 `SOURCE.txt` 记录了源码提交 `75b20e9`。根目录的两个中文 ZIP、静态 GLB 和网页属于历史版本。
 
 | 想玩什么 | 从编辑器启动 | 开始操作 |
 | --- | --- | --- |
