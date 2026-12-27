@@ -864,15 +864,19 @@ func campus():
 	festival.index.clear()
 
 
+# Ambient characters animate their nodes, never the prototype material.
+var life_meshes={}
 func ball(parent,pos,sz,c):
 	var mi=MeshInstance3D.new()
-	var m=SphereMesh.new()
-	m.radial_segments=24
-	m.rings=12
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=Color(c)
-	m.material=mat
-	mi.mesh=m
+	if not life_meshes.has(c):
+		var m=SphereMesh.new()
+		m.radial_segments=24
+		m.rings=12
+		var mat=StandardMaterial3D.new()
+		mat.albedo_color=Color(c)
+		m.material=mat
+		life_meshes[c]=m
+	mi.mesh=life_meshes[c]
 	parent.add_child(mi)
 	mi.position=pos
 	mi.scale=sz
@@ -2829,18 +2833,21 @@ func pivot3(parent,p):
 
 func part_mesh(root,p,s,c,k=0):
 	var mi=MeshInstance3D.new()
-	var m
-	if k==0:m=BoxMesh.new()
-	else:
-		m=CylinderMesh.new()
-		m.radial_segments=10
-		m.rings=0
-		m.height=1
-		m.top_radius=.035 if k==1 else .5
-	var mat=StandardMaterial3D.new()
-	mat.albedo_color=Color(c)
-	m.material=mat
-	mi.mesh=m
+	var key=str(k)+":"+c
+	if not life_meshes.has(key):
+		var m
+		if k==0:m=BoxMesh.new()
+		else:
+			m=CylinderMesh.new()
+			m.radial_segments=10
+			m.rings=0
+			m.height=1
+			m.top_radius=.035 if k==1 else .5
+		var mat=StandardMaterial3D.new()
+		mat.albedo_color=Color(c)
+		m.material=mat
+		life_meshes[key]=m
+	mi.mesh=life_meshes[key]
 	root.add_child(mi)
 	mi.position=p
 	mi.scale=s
@@ -2944,7 +2951,11 @@ func walker(path,j):
 	var a=Vector3(path[0],.084,path[1])+offset
 	var b=Vector3(path[2],.084,path[3])+offset
 	root.scale=Vector3.ONE*randf_range(.94,1.11)
-	actors.append([root,limbs,a,b,randf_range(0.,1.)+j,randf_range(1.27,1.81)])
+	var phase=randf_range(0.,1.)+j
+	var speed=randf_range(1.27,1.81)
+	# Skip routes whose entire bounds lie outside the viewer radius.
+	var bounds=Rect2(Vector2(a.x,a.z),Vector2(b.x-a.x,b.z-a.z)).abs()
+	actors.append([root,limbs,a,b,phase,speed,speed/a.distance_to(b),atan2(a.x-b.x,a.z-b.z),bounds.grow(135.),bounds.grow(73.)])
 
 func step_life(dt):
 	cat_time+=dt
@@ -2971,16 +2982,22 @@ func step_life(dt):
 			joint[0].rotation.x=.425*joint[1]*sin(cat_time*7.2) if dist>=4.5 else 0.
 		root.position.y=q[3].y
 		if i==pet_target and pet_happy>.0:root.position.y+=abs(sin(pet_happy*7))*.18
+	var eye=Vector2(viewer.x,viewer.z)
+	var range_index=9 if reduced else 8
+	var range_squared=5300 if reduced else 18200
 	for q in actors:
+		if not q[range_index].has_point(eye):
+			if q[0].visible:q[0].hide()
+			continue
 		var a=q[2]
 		var b=q[3]
-		var t=fposmod(q[4]+cat_time*q[5]/a.distance_to(b),2.)
+		var t=fposmod(q[4]+cat_time*q[6],2.)
 		var p=a.lerp(b,1.-abs(1.-t))
-		q[0].visible=viewer.distance_squared_to(p)<(5300 if reduced else 18200)
+		q[0].visible=viewer.distance_squared_to(p)<range_squared
 		if not q[0].visible: continue
 		var f=sin(cat_time*5.4*q[5]+q[4])
 		q[0].position=p+Vector3.UP*(.018-.053*abs(f))
-		q[0].rotation.y=atan2(a.x-b.x,a.z-b.z)+(PI if t>1. else 0.)
+		q[0].rotation.y=q[7]+(PI if t>1. else 0.)
 		for j in 2:
 			q[1][j][0].rotation.x=.365*f*(j*2-1)
 			q[1][j][1].rotation.x=-.417*f*(j*2-1)
