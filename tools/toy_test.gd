@@ -22,8 +22,11 @@ func press(key: Key):
 func snapshot(name: String):
 	var args = OS.get_cmdline_user_args()
 	if args.size() > 0 and DisplayServer.get_name() != "headless":
+		await process_frame
+		await process_frame
 		RenderingServer.force_draw.call_deferred(false)
 		await RenderingServer.frame_post_draw
+		RenderingServer.force_draw(false)
 		var image = root.get_texture().get_image()
 		check(image.save_png(args[0].path_join(name + ".png")) == OK, "save " + name)
 
