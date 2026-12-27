@@ -13,6 +13,8 @@ FILES = (
     "tools/toy_test.gd",
     "tools/compare_walk.py",
     "tools/walk_profile.gd",
+    "tools/walk_segments.gd",
+    "tools/shade_bench.gd",
     "tools/walk_test.gd",
     "tools/walk_views.gd",
 )
