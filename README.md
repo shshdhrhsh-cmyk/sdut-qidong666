@@ -2,6 +2,12 @@
 
 这是当前 Windows 单人版的可编辑工程。请用 **Godot 4.8 stable** 打开 [Godot/project.godot](Godot/project.godot)，等导入结束后按 F5。入口为 [campus.tscn](Godot/campus.tscn)，大部分校园在运行时用脚本生成，编辑器里只显示少量节点是正常现象。
 
+## 第一阶段 · 浮糖岛与漫步优化
+
+- **F5** 继续进入普通漫步。按 **C** 切换精细与流畅画质。
+- 在编辑器中打开 [Godot/sandbox/play.tscn](Godot/sandbox/play.tscn)，按 **F6** 运行独立的积木沙盒。空格松开积木，R 重置，Tab 换造型，按住鼠标左键拖动旋转，滚轮缩放，Esc 退出。
+- [同机位前后对比、普通漫步基线和复现命令](docs/phase1/README.md)。本分支以根目录的 Godot 工程为准，旧版压缩包没有更新。
+
 [操作与工程说明](操作与工程说明.txt) · [上一轮建模资料与近似范围](docs/references.md) · [校园俯视图](docs/v141/plan.png)
 
 ![V1.4.1 稷下湖与周边林带](docs/v141/lake.png)
