@@ -1,8 +1,10 @@
 # 稷下漫步 · 浮糖岛与普通漫步优化
 
-[**下载第二阶段可编辑工程**](https://raw.githubusercontent.com/shshdhrhsh-cmyk/sdut-qidong666/5783c8ebbd3910080b6bcf53dfd672c086284a25/downloads/Jixia-Phase2-Godot48.zip) · [浮糖岛上手指南](docs/phase2/PLAY.md) · [第二阶段实测与截图](docs/phase2/README.md) · [第一阶段对比](docs/phase1/README.md)
+[**下载最终可编辑工程**](https://raw.githubusercontent.com/shshdhrhsh-cmyk/sdut-qidong666/e649822b7f6b15d80a2858046e4ad577d3faafba/downloads/Jixia-Final-Godot48.zip) · [本轮综合报告与复测数据](docs/final/README.md) · [浮糖岛上手指南](docs/phase2/PLAY.md) · [第二阶段实测与截图](docs/phase2/README.md) · [第一阶段对比](docs/phase1/README.md)
 
-[GitHub 文件页](downloads/Jixia-Phase2-Godot48.zip)也可下载。解压后用 **Godot 4.8 stable** 导入 [Godot/project.godot](Godot/project.godot)。新版压缩包内的 `SOURCE.txt` 记录了源码提交 `75b20e9`。根目录的两个中文 ZIP、静态 GLB 和网页属于历史版本。
+也可以打开 [GitHub 文件页](downloads/Jixia-Final-Godot48.zip)下载。解压到空目录，用 **Godot 4.8 stable** 导入 [Godot/project.godot](Godot/project.godot)。核对包内 `SOURCE.txt` 的源码提交为 `36d1efd044797970fc7c5ac5ef12b90f0257068e`。名称带 Phase2 的包、根目录中文 ZIP、静态 GLB 和网页均为历史版本。
+
+本轮集中优化草地树荫的初始化，并调整步道砖缝和草色过渡。云端测得加载用时缩短，静止循环 P95 仍有波动，Windows 实机帧率待测。
 
 | 想玩什么 | 从编辑器启动 | 开始操作 |
 | --- | --- | --- |

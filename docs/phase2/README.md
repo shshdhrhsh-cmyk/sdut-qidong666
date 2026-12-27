@@ -1,6 +1,6 @@
 # 第二阶段 · 浮糖岛与漫步优化
 
-[下载可编辑工程](https://raw.githubusercontent.com/shshdhrhsh-cmyk/sdut-qidong666/5783c8ebbd3910080b6bcf53dfd672c086284a25/downloads/Jixia-Phase2-Godot48.zip) · [操作指南](PLAY.md) · [第一阶段](../phase1/README.md)
+[最新工程与报告](../final/README.md) · [第二阶段历史包](https://raw.githubusercontent.com/shshdhrhsh-cmyk/sdut-qidong666/5783c8ebbd3910080b6bcf53dfd672c086284a25/downloads/Jixia-Phase2-Godot48.zip) · [操作指南](PLAY.md) · [第一阶段](../phase1/README.md)
 
 以 `5c373f1` 为对比基线。可编辑包来自 `75b20e9`，压缩包内附完整版本号，后续报告和截图单独保存在本目录。使用 Godot 4.8 stable 官方版 `6b1d9928d`。
 
