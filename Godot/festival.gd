@@ -48,6 +48,7 @@ func setup(game):
 	ball_mesh.rings=8
 	build_pack()
 	effects.setup(g)
+	breach.fall.setup(g)
 func group(parent,at=Vector3.ZERO):
 	var n=Node3D.new()
 	parent.add_child(n)
@@ -161,19 +162,12 @@ func handle(e):
 	if g.manual or g.overview or g.photomode:return false
 	if not (e is InputEventKey and e.pressed and not e.echo):return false
 	var k=e.keycode
-	if e.ctrl_pressed and k>=KEY_1 and k<=KEY_6 and g.indoor=="":
-		if mode>=0:finish_event()
-		start_event(k-KEY_1)
-		return true
+	if e.ctrl_pressed and k>=KEY_1 and k<=KEY_6:return true
 	if k in [KEY_F9,KEY_F10]:
 		if usable():equip(10 if k==KEY_F10 else 9)
 		else:g.message("请在室外恢复普通体型并空出双手")
 		return true
 	if k==KEY_F7:restore_all();return true
-	if k==KEY_F6 and g.indoor=="":
-		if mode<0:start_event(rng.randi_range(0,5))
-		else:g.message("当前挑战结束后可再开启")
-		return true
 	if k==KEY_Q and gear<0 and jet:jet=false;return true
 	if jet and k in [KEY_B,KEY_X,KEY_N,KEY_F2,KEY_F3,KEY_F4,KEY_F5]:jet=false
 	if k==KEY_E and crate and not landing and crate.position.distance_to(g.player.position)<4.5 and usable():
@@ -212,6 +206,10 @@ func drive(axis,dt,fast):
 	if p.position.y< -4:g.warp(g.place)
 func ray(a,b):
 	return g.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a,b,1,[g.player.get_rid()]))
+func surface_ray(a,b):
+	var solid=ray(a,b)
+	var hit=breach.trace(a,solid.position if solid else b)
+	return hit if hit else solid
 func spawn():
 	var base=g.player.position
 	base.y=0
@@ -277,7 +275,7 @@ func tick(dt):
 	if g.manual or g.overview or g.photomode:return
 	g.belt.flush_shade(dt)
 	effects.step(dt)
-	breach.pump(g)
+	breach.pump(g,dt)
 	age+=dt
 	update(dt)
 	fire-=dt
@@ -309,7 +307,7 @@ func tick(dt):
 		var b=shots[n]
 		var a=b[0].position
 		var end=a+b[1]*dt
-		var hit=ray(a,end)
+		var hit=surface_ray(a,end) if b[3]>=9 else ray(a,end)
 		if hit:end=hit.position
 		var wood=timber.trace(a,end,.15 if b[3]>=9 else .04)
 		if wood:
@@ -340,7 +338,7 @@ func tick(dt):
 			timber.fell(self,wood.obj,end)
 			b[2]=0.
 		if hit or b[2]<=0.:
-			if b[3]>=9:breach.blast(self,end,b[3],hit.normal if hit else -b[1].normalized())
+			if b[3]>=9:breach.blast(self,end,b[3],hit.normal if hit else -b[1].normalized(),true,hit.get("panel"))
 			b[0].queue_free()
 			shots.remove_at(n)
 func tree_aim(origin,aim):
@@ -356,7 +354,7 @@ func trigger(left,right,dt):
 	if not ((left and fire<=0.) or (right and secondary<=0.)):return
 	var dir=-g.cam.global_basis.z
 	var target=g.cam.position+dir*400.
-	var wall=ray(g.cam.position,target)
+	var wall=surface_ray(g.cam.position,target)
 	if wall and (wall.position-g.player.position).dot(dir)>.5:target=wall.position
 	var origin=g.player.position+Vector3(.59,1.14,-.7).rotated(Vector3.UP,g.yaw)
 	if g.first_person:origin=g.cam.position+g.cam.global_basis*Vector3(.17,-.13,-.63)
@@ -385,7 +383,7 @@ func shell(origin,velocity,id):
 	effects.flash(origin+velocity.normalized()*.5,1.25 if g.first_person else 2.4)
 	var color="ffb42f" if id==12 else ("58f6ff" if id==10 else "fff083")
 	var ball=part(g,origin,Vector3(.38,.38,1.16) if id!=12 else Vector3(.8,.8,1.32),color,true)
-	ball.look_at(origin+velocity,Vector3.RIGHT if id==12 else Vector3.UP)
+	ball.look_at(origin+velocity,Vector3.RIGHT if absf(velocity.normalized().y)>.99 else Vector3.UP)
 	part(ball,Vector3(0,0,.76),Vector3(.52,.52,1.16),"ff7139",true)
 	shots.append([ball,velocity,2.4,id])
 func shoot():
@@ -395,9 +393,9 @@ func shoot():
 	var origin=g.player.position+Vector3(.58,1.13,-.73).rotated(Vector3.UP,g.yaw)
 	if g.first_person:origin=g.cam.position+dir*.54+g.cam.global_basis*Vector3(.13,-.11,0)
 	var aim=g.cam.position+dir*320.
-	var wall=ray(g.cam.position,aim)
+	var wall=surface_ray(g.cam.position,aim) if gear==9 else ray(g.cam.position,aim)
 	if wall:aim=wall.position
-	var pick=aimed(gear==6,320.) if gear!=9 else null
+	var pick=aimed(320.) if gear==6 else null
 	if pick!=null:aim=pick.pos
 	var center=g.cam.position
 	var closest=aim.distance_to(center)
@@ -416,25 +414,30 @@ func shoot():
 			ball.look_at(aim)
 			part(ball,Vector3(0,0,.62),Vector3(.7,.7,.8),"ffd43c",true)
 		shots.append([ball,(aim-origin).normalized().rotated(Vector3.UP,j*.087)*([52,52,0,0,0,0,105,108,370,88][gear]),2.1,gear])
-func draw(w,h):
-	if g.indoor!="":return
-	event_hud(w,h)
-	var txt="下一箱  %d 秒"%maxi(0,ceili(wait))
+func supply_text():
+	var txt="下一箱  %d 秒"%maxi(1,ceili(wait))
+	if wait<=0. and g.player.position.y>=12.:txt="降至 12 米以下投放补给"
 	if crate:
 		var diff=crate.position-g.player.position
 		var local=diff.rotated(Vector3.UP,-g.yaw)
-		var side="前方" if absf(local.x)<-local.z*.32 else ("向左" if local.x<0 else "向右")
+		var side="向左" if local.x<0 else "向右"
+		if absf(local.x)<absf(local.z)*.32:side="前方" if local.z<0 else "后方"
 		txt=("降落中" if landing else "补给箱")+"   %s  %d m"%[side,diff.length()]
 		if not g.guardian.flying and not landing and diff.length()<4.5:txt="E   拆开补给箱"
+	return txt
+
+func draw(w,h):
+	if g.indoor!="":return
+	instruments(w,h)
+	if crate and g.deck.folded and not landing and not g.guardian.flying and crate.position.distance_to(g.player.position)<4.5:
+		g.panel(24,82,206,42,"0c222eee")
+		g.label("E   拆开补给箱",43,110,17,"ffda82")
+	if crate and not g.deck.folded:
 		var at=crate.position+Vector3.UP*2.3
 		if not g.cam.is_position_behind(at):
 			var pt=g.cam.unproject_position(at)
 			g.label("▼",pt.x-10,pt.y,24,"ffe075")
-	g.panel(25,228,279,98,"102a35e8")
-	g.label(txt,43,256,18,"ffda82")
-	g.label("Tab → B  装备商店" if gear<0 else ITEMS[gear][0]+"   Q 收起",43,285,17,"87efdc")
-	g.label(["左键连发  ·  气球 +5","左键散射  ·  气球 +5","Shift 加速","空格升 / Ctrl 降","左键吸取 / 再按抛出","","左键消除 · F7 还原","按住左键高速连发","右键开镜 · 左键射击","左键轰击   ·   F7 修复","左键连发   ·   右键齐射"][gear] if gear>=0 else ("V 切换视角 · Q 收起装备" if g.guardian.active else "F9 火箭筒 · F10 连发炮"),43,311,15)
-	if gear in [3,10]:
+	if gear in [3,10] and not g.deck.folded:
 		g.panel(w*.5-192,h-207,384,42,"102a35e8")
 		g.label("左键  双翼连发     右键  向下投弹" if gear==3 else "左键  连发     右键  五弹齐射",w*.5-146,h-180,18,"ffefb8")
 		g.ui.draw_rect(Rect2(w*.5-179,h-170,358*clampf(1.-secondary/(.54 if gear==3 else 1.12),0.,1.),3),Color("54eadd"))
@@ -456,24 +459,12 @@ var jet=false
 var pack
 var jets=[]
 var fuel=100.
-var mode=-1
-var timer=14.
-var visitors=[]
-var score=0
-var last_mode=-1
-const TITLES=["飞碟围城","奶蛙大游行","金币阵雨","月球引力","流星拦截","天空寻宝"]
-const RULES=["击落飞碟","追上或击中分身","碰触或射中金币","跳起收集月亮","击碎陨石","飞入或射中星环"]
-const GOAL=[10,14,16,6,12,7]
 func begin(p,k):
 	current={"pos":p,"base":p,"kind":k,"cols":[],"parts":[],"gone":false,"vel":Vector3.ZERO,"radius":{"tree":2.3,"lamp":.72,"bike":.9,"bench":1.25,"bin_pair":.78}[k]}
 	objects.append(current)
 func register(mm,i,tr):
 	if index.has(tr):index[tr].parts.append([mm,i,tr])
 func shift(o,p,hide=false):
-	if o.has("node"):
-		o.node.position=p
-		o.pos=p
-		return
 	if not o.has("dirty"):
 		o.dirty=true
 		changed.append(o)
@@ -588,39 +579,37 @@ func thrust(dt,axis):
 	if not p.is_on_floor():
 		p.velocity.x=axis.x*24.
 		p.velocity.z=axis.z*24.
-func aimed(props,limit):
+func aimed(limit):
 	var start=g.cam.position
 	var dir=-g.cam.global_basis.z
 	var best=null
-	if props:
-		var stop=start+dir*limit
-		var wall=ray(start,stop)
-		var wood=timber.trace(start,wall.position if wall else stop,.16)
-		if wood:
-			best=wood.obj
-			limit=start.distance_to(wood.position)
-	for pool in [visitors,small_props] if props else [visitors]:
-		for o in pool:
-			if o.gone or o==held:continue
-			if o.pos.distance_squared_to(start)>limit*limit+20.:continue
-			var v=o.pos-start
-			var d=v.dot(dir)
-			if d<.3 or d>limit:continue
-			var near=start+dir*d
-			var span=2.7 if o.kind=="lamp" else (2.65 if o.kind=="tree" else 0.)
-			var gap=o.pos-near
-			gap.y=signf(gap.y)*maxf(0.,absf(gap.y)-span)
-			if gap.length()>o.radius:continue
-			var wall=ray(start,o.pos)
-			if wall and wall.position.distance_to(o.pos)>o.radius+1.:continue
-			best=o
-			limit=d
+	var stop=start+dir*limit
+	var wall=ray(start,stop)
+	var wood=timber.trace(start,wall.position if wall else stop,.16)
+	if wood:
+		best=wood.obj
+		limit=start.distance_to(wood.position)
+	for o in small_props:
+		if o.gone or o==held:continue
+		if o.pos.distance_squared_to(start)>limit*limit+20.:continue
+		var v=o.pos-start
+		var d=v.dot(dir)
+		if d<.3 or d>limit:continue
+		var near=start+dir*d
+		var span=2.7 if o.kind=="lamp" else (2.65 if o.kind=="tree" else 0.)
+		var gap=o.pos-near
+		gap.y=signf(gap.y)*maxf(0.,absf(gap.y)-span)
+		if gap.length()>o.radius:continue
+		var cover=ray(start,o.pos)
+		if cover and cover.position.distance_to(o.pos)>o.radius+1.:continue
+		best=o
+		limit=d
 	return best
 func grab():
 	if held!=null:release_item(true);return
-	held=aimed(true,75.)
+	held=aimed(75.)
 	if held==null:
-		g.message("瞄准树木、路灯、长椅、单车、垃圾桶或事件目标")
+		g.message("瞄准树木、路灯、长椅、单车、垃圾桶")
 		return
 	flying.erase(held)
 	g.message("已吸住   ·   再按左键抛出")
@@ -631,15 +620,10 @@ func release_item(launch):
 	if launch:
 		o.vel=-g.cam.global_basis.z*46.+Vector3.UP*8.
 		flying.append(o)
-	elif not o.has("node"):shift(o,o.base)
+	else:shift(o,o.base)
 func impact(a,b,kind):
 	var selected=null
 	var nearest=INF
-	for o in visitors:
-		var pt=Geometry3D.get_closest_point_to_segment(o.pos,a,b)
-		if pt.distance_to(o.pos)<o.radius and a.distance_to(pt)<nearest:
-			nearest=a.distance_to(pt)
-			selected=o
 	if kind==6:
 		for o in small_props:
 			if o.gone or o==held or o.pos.distance_squared_to(a)>pow(a.distance_to(b)+7.,2):continue
@@ -650,12 +634,10 @@ func impact(a,b,kind):
 				nearest=a.distance_to(pt)
 				selected=o
 	if selected==null:return false
-	if selected.has("node"):collect(selected)
-	else:
-		flying.erase(selected)
-		shift(selected,selected.pos,true)
-		burst(selected.pos,"ff91cd")
-		g.message("已消除   ·   F7 恢复校园物件")
+	flying.erase(selected)
+	shift(selected,selected.pos,true)
+	burst(selected.pos,"ff91cd")
+	g.message("已消除   ·   F7 恢复校园物件")
 	return true
 func burst(pos,col):
 	for i in 7:
@@ -664,74 +646,8 @@ func burst(pos,col):
 		tw.tween_property(n,"position",pos+Vector3(cos(i*2.4),rng.randf_range(-1.,1.),sin(i*2.4))*2.,.32)
 		tw.tween_property(n,"scale",Vector3.ONE*.01,.34)
 		tw.chain().tween_callback(n.queue_free)
-func start_event(k):
-	mode=k
-	last_mode=k
-	score=0
-	timer=85.
-	var center=g.player.position
-	for j in [23,32,36,16,25,14][k]:
-		var n=group(g)
-		var col=COLORS[j%9]
-		var a=j*2.4
-		var dist=rng.randf_range(7.,36.)
-		var pos=center+Vector3(cos(a),0,sin(a))*dist
-		for attempt in 12:
-			if not g.wet(pos) and ray(Vector3(pos.x,40.,pos.z),Vector3(pos.x,.45,pos.z)).is_empty():break
-			pos=center+Vector3.FORWARD.rotated(Vector3.UP,rng.randf()*TAU)*rng.randf_range(6.,31.)
-		pos.y=[rng.randf_range(8.,21.),1.,rng.randf_range(6.,20.),4.4,rng.randf_range(12.,32.),rng.randf_range(8.,26.)][k]
-		n.position=pos
-		match k:
-			0:
-				part(n,Vector3.ZERO,Vector3(4.4,.82,4.4),"435299",true)
-				part(n,Vector3.UP*.41,Vector3(2.35,1.68,2.35),"50efc4",true)
-				for m in 8:part(n,Vector3(cos(m*PI/4),0,sin(m*PI/4))*1.96,Vector3.ONE*.39,col,true)
-			1:
-				var frog=preload("res://art/NaiWa.glb").instantiate()
-				n.add_child(frog)
-				frog.position.y=-1.
-				var anim=frog.find_child("AnimationPlayer",true,false)
-				anim.play("Run" if j%3 else "Wave")
-				anim.speed_scale=rng.randf_range(.8,1.4)
-				part(n,Vector3.UP*1.27,Vector3(.68,.25,.68),col,true)
-			2,3:
-				part(n,Vector3.ZERO,Vector3(1.45,1.45,.38) if k==2 else Vector3.ONE*1.62,"ffbd26" if k==2 else "a9ecff",true)
-				part(n,Vector3.ZERO,Vector3(.32,.82,.46),"fff6be")
-			4:
-				part(n,Vector3.ZERO,Vector3.ONE*2.38,"d25048",true)
-				part(n,Vector3.UP*1.2,Vector3(1.54,3.26,1.54),"ffac34",true)
-			5:
-				for m in 18:part(n,Vector3(cos(m*TAU/18),sin(m*TAU/18),0)*2.,Vector3.ONE*.75,col,true)
-		visitors.append({"node":n,"pos":pos,"base":pos,"kind":"event","gone":false,"radius":[2.1,1.06,.9,1.,1.41,2.4][k],"vel":Vector3.ZERO,"phase":a})
-	g.message(TITLES[k]+"   ·   "+RULES[k])
-func finish_event():
-	var won=score>=GOAL[mode]
-	if won:
-		g.shop.coins+=60
-		g.shop.save()
-	for o in visitors:
-		if o==held:held=null
-		flying.erase(o)
-		o.node.queue_free()
-	visitors.clear()
-	g.message(TITLES[mode]+("   挑战完成！额外 +60 金币" if won else "   时间到，已得金币保留"))
-	mode=-1
-	timer=rng.randf_range(40.,75.)
-func collect(o):
-	if not visitors.has(o):return
-	if o==held:held=null
-	flying.erase(o)
-	visitors.erase(o)
-	burst(o.pos,COLORS[mode])
-	o.node.queue_free()
-	score+=1
-	g.shop.coins+=4
-	g.shop.save()
-	g.chirp(1)
-	if score>=GOAL[mode]:finish_event()
 func update(dt):
 	if g.indoor!="":return
-	if mode>=0 and visitors.size() and visitors[0].base.distance_to(g.player.position)>190.:finish_event()
 	var scope=gear==8 and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	if scope!=scoped:
 		scoped=scope
@@ -743,68 +659,19 @@ func update(dt):
 		o.vel.y-=dt*22.
 		var p=o.pos+o.vel*dt
 		var hit=ray(o.pos,p)
-		if not o.has("node"):
-			for target in visitors:
-				if target.pos.distance_to(p)<target.radius+o.radius:
-					collect(target)
-					break
 		if hit or p.y<=o.base.y and o.vel.y<0. or p.y<0.:
 			flying.erase(o)
-			if o.has("node"):collect(o)
-			else:
-				if hit:p=hit.position+hit.normal*1.4
-				p.y=o.base.y
-				shift(o,p)
-				burst(p,"ffce76")
+			if hit:p=hit.position+hit.normal*1.4
+			p.y=o.base.y
+			shift(o,p)
+			burst(p,"ffce76")
 		else:shift(o,p)
-	timer-=dt
-	if mode<0:
-		if timer<=0.:start_event((last_mode+rng.randi_range(1,5))%6 if last_mode>=0 else rng.randi_range(0,5))
-		return
-	if timer<=0.:finish_event();return
-	for o in visitors.duplicate():
-		if o==held or flying.has(o):continue
-		var p=o.pos
-		var t=age+o.phase
-		o.node.rotation.y+=dt*1.6
-		match mode:
-			0:p=o.base+Vector3(cos(t*.6)*4.,sin(t),sin(t*.6)*4.)
-			1:
-				var goal=g.player.position+Vector3(cos(t*.6),0,sin(t*.6))*2.
-				goal.y=1.
-				p=p.move_toward(goal,dt*2.3)
-				p.y=1.+absf(sin(t*5.))*.32
-				o.node.rotation.y=atan2(p.x-goal.x,p.z-goal.z)
-			2:p.y=maxf(1.,p.y-dt*5.)
-			3,5:p.y=o.base.y+sin(t)*.48
-			4:
-				p.y-=dt*4.
-				if p.y<1.:p.y=32.
-		shift(o,p)
-		if (g.player.position+Vector3.UP).distance_to(p)<o.radius+.86:
-			collect(o)
-			if mode<0:break
-func event_hud(w,h):
-	if mode>=0:
-		var closest=INF
-		var to=Vector3.ZERO
-		for o in visitors:
-			var v=o.pos-g.player.position
-			if v.length()<closest:
-				closest=v.length()
-				to=v.rotated(Vector3.UP,-g.yaw)
-		var hint="前" if absf(to.x)<-to.z*.5 else ("左" if to.x<0 else "右")
-		g.panel(25,334,279,91,"252347ee")
-		g.label(TITLES[mode]+"   %d / %d"%[score,GOAL[mode]],42,364,20,"ffdc82")
-		g.label(RULES[mode]+"  %d秒  %s %dm"%[ceili(timer),hint,closest],42,391,16,"c5faff")
-		g.ui.draw_rect(Rect2(43,406,240*timer/85.,4),Color("9e8aff"))
-	else:
-		g.panel(25,334,279,40,"102a35df")
-		g.label("F6   随机事件    %d 秒"%ceili(timer),42,361,16,"ffdc82")
+
+func instruments(w,h):
 	if jet:
-		g.panel(25,434,279,55,"102a35eb")
-		g.label("喷气背包   空格    %d%%"%fuel,42,461,17,"94fffd")
-		g.ui.draw_rect(Rect2(43,474,2.35*fuel,5),Color("5cddea"))
+		g.panel(24,300,296,55,"102a35eb")
+		g.label("喷气背包   空格    %d%%"%fuel,42,327,17,"94fffd")
+		g.ui.draw_rect(Rect2(43,340,2.56*fuel,5),Color("5cddea"))
 	if scoped:
 		var c=Vector2(w,h)*.5
 		g.ui.draw_arc(c,h*.35,0,TAU,96,Color("18324b"),7.)

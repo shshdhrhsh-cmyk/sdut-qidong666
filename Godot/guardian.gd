@@ -14,6 +14,10 @@ var blast_cd=0.
 var wave_cd=0.
 const BOOST_SPEED=110.
 const SPRINT_SPEED=15.5
+const OVERDRIVE_TIME=60.
+const OVERDRIVE_FLIGHT=275.
+const OVERDRIVE_GROUND=46.5
+var overdrive=0.
 const HEAT_RANGE=450.
 const HEAT_PERIOD=.08
 var sweep=KinematicCollision3D.new()
@@ -40,7 +44,8 @@ var ring_index=0
 var travel=0.
 var dry_spot=Vector3.ZERO
 var dry_valid=false
-const SWITCH=Rect2(183,34,110,30)
+var wake=preload("res://wake.gd").new()
+var ground_cd=0.
 const SCENE=preload("res://art/Guardian.glb")
 
 func setup(game):
@@ -51,6 +56,20 @@ func setup(game):
 	g.cam.add_child(glove)
 	model=SCENE.instantiate()
 	add_child(model)
+	# Tint only the supplied model's skin surface. Keep baked shading and eyes.
+	for part in model.find_children("*","MeshInstance3D"):
+		for i in part.mesh.get_surface_count():
+			var source=part.mesh.surface_get_material(i)
+			if source and source.resource_name=="Skin":
+				var skin=source.duplicate()
+				skin.albedo_color=Color("ffdfd1")
+				skin.metallic=0.
+				skin.roughness=.71
+				skin.metallic_specular=.28
+				skin.emission_enabled=true
+				skin.emission=Color("36180f")
+				skin.emission_energy_multiplier=.65
+				part.set_surface_override_material(i,skin)
 	rig=model.find_children("*","Skeleton3D")[0]
 	for i in rig.get_bone_count():joint[rig.get_bone_name(i)]=i
 	visible=false
@@ -127,6 +146,8 @@ func pulse(at,axis,size):
 	if not g.muted and not g.qa and size>3.:sounds[2].play()
 
 func reset_fx():
+	wake.clear()
+	ground_cd=0.
 	firing=false
 	glove.visible=false
 	for m in lines+eyes+[flare,glow]:m.visible=false
@@ -135,7 +156,17 @@ func reset_fx():
 		row[0].visible=false
 		row[1]=1.
 
+func sprint_speed():
+	return OVERDRIVE_GROUND if overdrive>0. else SPRINT_SPEED
+
+func end_overdrive():
+	if overdrive<=0.:return
+	overdrive=0.
+	if flying:g.player.velocity=g.player.velocity.limit_length(BOOST_SPEED if boost else 29.)
+	g.message("极限模式结束")
+
 func reset_motion():
+	overdrive=0.
 	reset_fx()
 	flying=false
 	diving=false
@@ -184,7 +215,7 @@ func change():
 		g.cam.fov=66.
 		g.zoom=3.42 if active else 4.46
 		g.pitch=.08
-	g.message("祖国人    ·    X 飞行    左键 镭射    右键 重拳" if active else "奶蛙    ·    退格键 超级奶蛙    左键 拳脚")
+	g.message("祖国人    ·    退格键 极限模式    X 飞行    左键 镭射" if active else "奶蛙    ·    退格键 超级奶蛙    左键 拳脚")
 
 func available():
 	return g.indoor=="" and not g.seated and not g.riding and not g.carried.visible and g.festival.gear<0
@@ -193,11 +224,8 @@ func handle(e):
 	if e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_LEFT:firing=false
 	if g.manual or g.photomode or g.overview:return false
 	var k=e.keycode if e is InputEventKey and e.pressed and not e.echo else 0
-	var click=e is InputEventMouseButton and e.pressed and e.button_index==MOUSE_BUTTON_LEFT
-	var button=click and not g.clean and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and SWITCH.has_point(e.position)
-	if button or k==96 or (k==KEY_TAB and e.ctrl_pressed) or (k!=0 and e.physical_keycode==96):
+	if k==96 or (k==KEY_TAB and e.ctrl_pressed) or (k!=0 and e.physical_keycode==96):
 		change()
-		if button:Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		return true
 	if not active:return false
 	if k in [KEY_F7,KEY_ESCAPE,KEY_M,KEY_TAB,KEY_L,KEY_F1,KEY_P,KEY_V]:
@@ -205,7 +233,19 @@ func handle(e):
 		strike=-1.
 		if k==KEY_V:front=false
 		return false
-	if k in [KEY_BACKSPACE,KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_U,KEY_I]:
+	if k==KEY_BACKSPACE:
+		if overdrive>0.:
+			end_overdrive()
+		elif not available() or g.shop.opened:
+			g.message("在室外空手时开启极限模式")
+		else:
+			overdrive=OVERDRIVE_TIME
+			front=false
+			g.guiding=false
+			pulse(g.player.position+Vector3.UP,Vector3.UP,5.5)
+			g.message("极限模式    ·    Shift 冲刺    左键 强化镭射")
+		return true
+	if k in [KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_U,KEY_I]:
 		g.message("奶蛙专属动作    ·    按 ~ 切换角色")
 		return true
 	if k==KEY_X:
@@ -276,7 +316,7 @@ func clear_sprint_path(motion):
 	g.festival.timber.swipe(g.festival,chest,chest+motion+dir*.32,.52)
 	# Keep the foot of the sweep clear of floor contact at walking height.
 	if not flying:origin.origin.y+=.2
-	for i in 2:
+	for i in (4 if overdrive>0. else 2):
 		# Start just behind contact so pressing Shift against a wall registers too.
 		if not p.test_move(origin.translated(-dir*.08),motion+dir*.08,sweep):break
 		var point=sweep.get_position()
@@ -307,13 +347,18 @@ func physics(dt,axis,fast):
 		var angle=g.pitch if absf(g.pitch)>.095 else 0.
 		desired+=(forward*(cos(angle)-1.)-Vector3.UP*sin(angle))*along
 	boost=fast and desired.length_squared()>.01 and not diving
-	var speed=BOOST_SPEED if boost else 29.
+	var speed=(OVERDRIVE_FLIGHT if overdrive>0. else BOOST_SPEED) if boost else 29.
 	desired=desired.normalized()*speed
 	if diving:desired=Vector3.DOWN*94.+axis*12.
 	if lift>0.:
 		lift=maxf(0.,lift-dt)
 		desired.y=maxf(9.,desired.y)
-	p.velocity=p.velocity.move_toward(desired,dt*(330. if boost else (295. if diving else 160.)))
+	var accel=330. if boost else (295. if diving else 160.)
+	if overdrive>0.:
+		# Brake quickly when Shift is released so a turn does not overshoot the map.
+		if boost:accel=990.
+		elif p.velocity.length()>34.:accel=1350.
+	p.velocity=p.velocity.move_toward(desired,dt*accel)
 	var old=p.position
 	if boost:clear_sprint_path(p.velocity*dt)
 	p.move_and_slide()
@@ -335,7 +380,7 @@ func physics(dt,axis,fast):
 		return
 	if boost:
 		travel+=old.distance_to(p.position)
-		if travel>=28.:
+		if travel>=28. and overdrive<=0.:
 			travel=0.
 			pulse(p.position+Vector3.UP,desired.normalized(),2.6)
 
@@ -437,7 +482,7 @@ func heat(dt):
 	var sight=-cam.global_basis.z
 	var start=cam.position
 	var dest=start+sight*HEAT_RANGE
-	var hit=f.ray(start,dest)
+	var hit=f.surface_ray(start,dest)
 	if hit:dest=hit.position
 	var head=rig.global_transform*rig.get_bone_global_pose(joint.Head)
 	var base=head*Vector3(0.,.13,-.088)
@@ -447,18 +492,12 @@ func heat(dt):
 		var aim=f.tree_aim(base,dest)
 		if aim!=dest:dest=aim+sight*.02
 	# Prevent an offset third-person camera from shooting through nearby cover.
-	var close_hit=f.ray(base,dest)
+	var close_hit=f.surface_ray(base,dest)
 	if close_hit:
 		hit=close_hit
 		dest=hit.position
 	var target=null
 	var radius=base.distance_to(dest)
-	for o in f.visitors:
-		var pt=Geometry3D.get_closest_point_to_segment(o.pos,base,dest)
-		if o.pos.distance_to(pt)<o.radius and base.distance_to(pt)<radius:
-			radius=base.distance_to(pt)
-			target=o
-			dest=pt
 	for t in f.targets:
 		var pt=Geometry3D.get_closest_point_to_segment(t.position,base,dest)
 		if pt.distance_to(t.position)<.97 and base.distance_to(pt)<radius:
@@ -479,7 +518,7 @@ func heat(dt):
 		eyes[i].visible=not g.first_person
 		eyes[i].position=pos
 		eyes[i].scale=Vector3.ONE*.039
-		var width=.011 if not g.first_person else .0026
+		var width=(.011 if not g.first_person else .0026)*(1.85 if overdrive>0. else 1.)
 		beam_segment(lines[i*2],pos,dest,width)
 		beam_segment(lines[i*2+1],pos,dest,width*2.85)
 	flare.visible=blocked
@@ -490,40 +529,39 @@ func heat(dt):
 	flare.position=dest
 	flare.scale=Vector3.ONE*(.18+.062*sin(time*47.))
 	glow.position=dest-sight*.36
-	glow.light_energy=4.2+sin(time*49.)
+	glow.light_energy=(7. if overdrive>0. else 4.2)+sin(time*49.)
 	if blast_cd>0.:return
 	blast_cd+=HEAT_PERIOD
 	if wood:
 		f.timber.fell(f,wood.obj,dest)
 		return
 	if target!=null:
-		if target is Dictionary:f.collect(target)
-		else:
-			f.targets.erase(target)
-			f.burst(dest,"ff7545")
-			target.queue_free()
-			g.shop.coins+=15 if f.targets.is_empty() else 5
-			g.shop.save()
-			g.chirp(1)
+		f.targets.erase(target)
+		f.burst(dest,"ff7545")
+		target.queue_free()
+		g.shop.coins+=15 if f.targets.is_empty() else 5
+		g.shop.save()
+		g.chirp(1)
 		return
 	# Keep the ray smooth every frame, but meter geometry cuts independently.
 	if hit and f.breach.pending.size()-f.breach.cursor<32:
 		if dest.y>.25 or hit.normal.y<.6:
-			f.breach.blast(f,dest,13,hit.normal)
+			f.breach.blast(f,dest,15 if overdrive>0. else 13,hit.normal,true,hit.get("panel"))
 		else:
-			f.effects.smoke(dest,.53,.25)
+			if ground_cd<=0.:
+				var force=1. if overdrive>0. else .72
+				f.effects.ground_hit(g,dest,force)
+				ground_cd=.14 if overdrive>0. else .20
 
 func strike_hit():
 	var at=g.player.position+Vector3.UP*1.44
 	var dir=-g.cam.global_basis.z
-	var hit=g.festival.ray(at,at+dir*6.4)
+	var hit=g.festival.surface_ray(at,at+dir*6.4)
 	var center=hit.position if hit else at+dir*2.2
 	pulse(center,dir,4.3)
 	g.festival.timber.swipe(g.festival,at,at+dir*6.4,.9)
 	g.festival.timber.area(g.festival,center,2.65)
-	if hit:g.festival.breach.blast(g.festival,center,11,hit.normal)
-	for o in g.festival.visitors.duplicate():
-		if o.pos.distance_to(center)<6.3:g.festival.collect(o)
+	if hit:g.festival.breach.blast(g.festival,center,11,hit.normal,true,hit.get("panel"))
 
 func tick(dt):
 	if not active:return
@@ -531,7 +569,11 @@ func tick(dt):
 	if g.overview or g.manual or g.photomode:
 		if firing or sounds[1].playing:reset_fx()
 		return
+	if overdrive>0. and not g.shop.opened:
+		if not available() or dt>=overdrive:end_overdrive()
+		else:overdrive-=dt
 	time+=dt
+	ground_cd=maxf(0.,ground_cd-dt)
 	wave_cd=maxf(0.,wave_cd-dt)
 	# Carry frame overshoot across continuous hits without storing missed attacks.
 	blast_cd=maxf(-HEAT_PERIOD*.5,blast_cd-dt) if firing and blast_cd>0. else 0.
@@ -545,8 +587,9 @@ func tick(dt):
 		if old<.2 and strike>=.2:strike_hit()
 		if strike>.57:strike=-1.
 	pose(dt)
+	wake.step(self,dt)
 	if g.indoor=="" and not g.festival.scoped and g.festival.gear<0:
-		g.cam.fov=lerpf(g.cam.fov,80. if boost else 66.,1.-exp(-dt*5.))
+		g.cam.fov=lerpf(g.cam.fov,(88. if overdrive>0. else 80.) if boost else 66.,1.-exp(-dt*5.))
 	glove.visible=g.first_person and strike>=0.
 	if glove.visible:
 		var reach=smoothstep(.055,.205,strike)*(1.-smoothstep(.24,.52,strike))
@@ -567,39 +610,49 @@ func tick(dt):
 		row[1]=minf(1.,row[1]+dt*2.25)
 		var t=row[1]
 		row[0].scale=Vector3.ONE*(.22+sqrt(t)*row[2])
-		row[0].material_override.albedo_color=Color(.87,1.4,1.9,(1.-t)*.42)
+		row[0].material_override.albedo_color=Color(2.,.53,.14,(1.-t)*.58) if overdrive>0. else Color(.87,1.4,1.9,(1.-t)*.42)
 		if t>=1.:row[0].visible=false
-
-func switch_button():
-	var over=SWITCH.has_point(g.ui.get_local_mouse_position()) and Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED
-	g.panel(SWITCH.position.x,SWITCH.position.y,SWITCH.size.x,SWITCH.size.y,"b24e46" if over else ("893c3a" if active else "245762"))
-	g.label("~  切换角色",195,55,15,"fff2dd")
 
 func draw(w,h):
 	if not active or not available():return
 	var center=Vector2(w,h)*.5
+	if g.deck.folded and (overdrive>0. or flying):
+		var y=158 if g.shop.boost>0. else 104
+		g.panel(w-248,y,222,46,"0c222eee")
+		var left="极限 %d s"%ceili(overdrive) if overdrive>0. else "飞行"
+		g.label(left,w-232,y+29,17,"ffda8b")
+		g.label("%d km/h"%(g.player.velocity.length()*3.6),w-126,y+29,17)
+		if overdrive>0.:g.ui.draw_rect(Rect2(w-231,y+38,187*overdrive/OVERDRIVE_TIME,2),Color("ff9865"))
+	elif overdrive>0.:
+		var panel_y=(158 if g.shop.boost>0. else 104)+(90 if flying else 0)
+		g.panel(w-248,panel_y,222,76,"2d1722f2")
+		g.label("极限模式   %02d 秒"%ceili(overdrive),w-231,panel_y+27,20,"ffca72")
+		g.label("强化镭射   ·   退格键结束",w-231,panel_y+52,15,"ffe0cc")
+		g.ui.draw_rect(Rect2(w-231,panel_y+61,187,4),Color("673439"))
+		g.ui.draw_rect(Rect2(w-231,panel_y+61,187*overdrive/OVERDRIVE_TIME,4),Color("ff7645"))
 	var accent=Color("ff4331" if firing else "ffbf91")
 	if not front:
 		g.ui.draw_arc(center,9.,0.,TAU,32,Color("1d181db0"),3.5)
 		g.ui.draw_arc(center,9.,0.,TAU,32,accent,1.55)
 		g.ui.draw_circle(center,2.,Color.WHITE)
 		for d in [-1,1]:g.ui.draw_line(center+Vector2(12*d,0),center+Vector2(17*d,0),accent,1.6)
-	if flying:
+	if flying and not g.deck.folded:
 		var y=158 if g.shop.boost>0. else 104
 		g.panel(w-248,y,222,80,"211d2bf2")
 		g.ui.draw_rect(Rect2(w-232,y+14,3,16),Color("fa5341"))
 		g.label("俯冲" if diving else ("极速飞行" if boost else "自由飞行"),w-220,y+28,18,"ffbea1")
 		g.label("%03d km/h    %d m"%[g.player.velocity.length()*3.6,g.player.position.y],w-231,y+61,19,"fff6e3")
-		if boost or diving:
-			for i in 22:
-				var a=i*2.4
-				var dir=Vector2(cos(a),sin(a))
-				var r=.34+.4*fposmod(time*1.7+i*.37,1.)
-				var start=center+dir*Vector2(w,h)*r
-				g.ui.draw_line(start,start+dir*68.,Color(1.,.93,.8,.19),1.35)
+	if flying and (boost or diving) and overdrive<=0.:
+		for i in 22:
+			var a=i*2.4
+			var dir=Vector2(cos(a),sin(a))
+			var r=.34+.4*fposmod(time*1.7+i*.37,1.)
+			var start=center+dir*Vector2(w,h)*r
+			g.ui.draw_line(start,start+dir*68.,Color(1.,.93,.8,.19),1.35)
 	var x=25.
-	if g.action_text=="":
-		g.panel(x,h-124,468,41,"231e2af2")
-		g.label("左键  镭射眼       右键  重拳       X  "+("结束飞行" if flying else "起飞"),x+16,h-97,18,"ffddbb")
-		g.ui.draw_rect(Rect2(x+16,h-88,422*(1.-strike_cd/.72),2.),Color("fc7256"))
+	if g.action_text=="" and not g.deck.folded:
+		g.panel(x,h-122,596,41,"0c222eee")
+		g.label("左键  镭射眼       右键  重拳       X  "+("结束飞行" if flying else "起飞"),x+16,h-95,16,"ffddbb")
+		g.label("退格键  "+("结束极限" if overdrive>0. else "极限模式"),x+436,h-95,17,"ffb764")
+		g.ui.draw_rect(Rect2(x+16,h-88,400*(1.-strike_cd/.72),2.),Color("fc7256"))
 

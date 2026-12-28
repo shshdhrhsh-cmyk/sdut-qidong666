@@ -24,7 +24,7 @@ func setup(g):
 		mm.use_colors=true
 		mm.use_custom_data=true
 		mm.mesh=QuadMesh.new() if i==0 else BoxMesh.new()
-		mm.instance_count=384 if i==0 else 640
+		mm.instance_count=448 if i==0 else 1344
 		var mat=ShaderMaterial.new()
 		mat.shader=preload("res://plume.gdshader") if i==0 else preload("res://fragments.gdshader")
 		if i==0:mat.set_shader_parameter("clouds",noise)
@@ -86,12 +86,48 @@ func leaves(at,center,height):
 		var scale=Vector3(.41,.08,.24) if leaf else Vector3(.18,.44,.15)
 		var v=dir*rng.randf_range(.6,4.4)+Vector3.UP*rng.randf_range(1.,4.7)
 		push(1,p,v,scale*rng.randf_range(.6,1.4),1.62 if leaf else .88,-1. if leaf else -2.)
+# Ballistic chips use the shared GPU pool even if all rigid bodies are busy.
+func spray(at,normal,power,reduced,job=null):
+	var amount=(23 if reduced else 54) if job!=null else (16 if reduced else 35)
+	for j in amount:
+		var angle=j*2.4+rng.randf_range(-.25,.25)
+		var out=Vector3(cos(angle),0.,sin(angle))
+		var start=at+out*1.4
+		if job!=null:
+			start=at+job.frame.basis*(out*job.size*.48)
+		var velocity=(out*rng.randf_range(6.,16.)+normal*5.+Vector3.UP*rng.randf_range(2.,11.))*power
+		if job!=null:
+			velocity+=out*rng.randf_range(1.,7.)+Vector3.UP*rng.randf_range(0.,3.)
+		var size=rng.randf_range(.13,.76)*power
+		push(1,start,velocity,Vector3(size,size*.7,size*.83),rng.randf_range(1.6,2.8),.35)
+
+func ground_hit(g,p,force):
+	# Cosmetic only. No terrain edits or structural damage.
+	var k=force*clampf(g.cam.position.distance_to(p)/9.,.37,1.)
+	var at=p+Vector3.UP*.33*k
+	flash(at,7.*k)
+	light.position=at+Vector3.UP*.42
+	light.light_energy=5.*k
+	if not g.muted and clock-last>.22:
+		boom.position=at
+		boom.pitch_scale=rng.randf_range(1.23,1.46)
+		boom.play()
+		last=clock
+	for i in 5:
+		var outward=Vector3(cos(i*2.4),0.,sin(i*2.4))
+		push(0,at+outward*.44*k,(outward*1.45+Vector3.UP*1.65)*k,Vector3.ONE*3.65*k,.69,0.)
+		push(0,at,outward*3.2*k+Vector3.UP*.6,Vector3.ONE*2.76*k,.91,3.)
+	for i in (10 if g.reduced else 18):
+		var dir=Vector3(cos(i*2.4),rng.randf_range(.4,1.4),sin(i*2.4))
+		push(1,at,dir*rng.randf_range(4.,11.)*k,Vector3(.22,.16,.23)*k,.54 if i%2 else .87,2. if i%2 else .35)
+
 func hit(g,p,power,normal):
 	if normal.length()>.9:scorch(g,p,normal,power)
 	var at=p+normal*.76
-	flash(at,14.*power)
+	flash(at,16.*power)
+	spray(at,normal,power,g.reduced)
 	light.position=at
-	light.light_energy=8.*power
+	light.light_energy=10.*power
 	if not g.muted and clock-last>.105:
 		boom.position=at
 		boom.pitch_scale=rng.randf_range(.83,1.12)

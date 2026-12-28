@@ -1,9 +1,0 @@
-quality,view,width,height,draw_calls,primitives
-fine,library,800,500,1286,4552964
-fine,lake,800,500,755,2274506
-fine,road,800,500,742,3397836
-fine,trees,800,500,917,4128350
-smooth,library,800,500,928,2271388
-smooth,lake,800,500,485,1343512
-smooth,road,800,500,471,1365404
-smooth,trees,800,500,564,1475814

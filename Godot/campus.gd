@@ -55,6 +55,7 @@ var pitch=0.09
 var zoom=8.4
 var overview=false
 var ui=Control.new()
+var deck=preload("res://deck.gd").new()
 var place=0
 
 var water_zones=[]
@@ -917,10 +918,11 @@ var guardian=preload("res://guardian.gd").new()
 var festival=preload("res://festival.gd").new()
 var shop=preload("res://shop.gd").new()
 func _exit_tree():
+	deck.save()
 	shop.save()
 
 func _ready():
-	get_window().title="稷下漫步 · 奶蛙与祖国人    V1.4.1"
+	get_window().title="稷下漫步 · 奶蛙与祖国人    V1.7 校园时光"
 	surface=preload("res://finish.gdshader")
 	seed(513)
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
@@ -954,7 +956,8 @@ func _ready():
 	naiwa.gesture(KEY_Z,yaw)
 	zoom=4.46
 	pitch=.054
-	if not qa:message("~ 切换角色    ·    Ctrl + Tab 也可切换    ·    F1 帮助")
+	deck.setup(self)
+	if not qa:message("F1  设置与角色选择     ·     F6  折叠状态栏     ·     Esc  释放鼠标")
 
 func warp(i):
 	reset_modes()
@@ -993,7 +996,7 @@ func _input(e):
 			overview=not overview
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if overview else Input.MOUSE_MODE_CAPTURED
 		if e.keycode==KEY_R: warp(place)
-		if e.keycode==KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		if e.keycode==KEY_F11:fullscreen()
 		if e.keycode==KEY_ESCAPE: Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	if e is InputEventMouseButton and e.pressed:
 		if e.button_index==MOUSE_BUTTON_LEFT:
@@ -1007,8 +1010,8 @@ func _input(e):
 		if e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom=max(3.0,zoom-1)
 		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom=min(28.0,zoom+1)
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not overview:
-		yaw-=e.relative.x*(.00084 if festival.scoped else .003)
-		pitch=clamp(pitch+e.relative.y*(.00084 if festival.scoped else .003),-1.36 if first_person else -1.22,1.42 if first_person else 1.25)
+		yaw-=e.relative.x*(.00084 if festival.scoped else .003)*[.65,1.,1.45][deck.sensitivity]
+		pitch=clamp(pitch+e.relative.y*(.00084 if festival.scoped else .003)*[.65,1.,1.45][deck.sensitivity],-1.36 if first_person else -1.22,1.42 if first_person else 1.25)
 
 func wet(p):
 	if lakeside.dry(Vector2(p.x,p.z)):return false
@@ -1033,7 +1036,7 @@ func _physics_process(dt):
 		guardian.physics(dt,axis,fast)
 		return
 	var sprint=fast and guardian.active and guardian.available() and not festival.jet and not guiding
-	var speed=guardian.SPRINT_SPEED if sprint else (14.0 if fast else 5.8)
+	var speed=guardian.sprint_speed() if sprint else (14.0 if fast else 5.8)
 	if riding: speed=24.0 if fast else 12.0
 	if not riding and indoor=="":
 		if shop.boost>0.:speed*=1.5
@@ -1042,7 +1045,7 @@ func _physics_process(dt):
 	if indoor!="": speed=4.2 if fast else 2.75
 	player.velocity.x=axis.x*speed
 	player.velocity.z=axis.z*speed
-	player.velocity.y-=(6. if festival.mode==3 else 22.)*dt
+	player.velocity.y-=22.*dt
 	shop.drive(axis,dt)
 	if shop.move<0 and not riding and Input.is_key_pressed(KEY_SPACE) and player.is_on_floor(): player.velocity.y=8
 	festival.thrust(dt,axis)
@@ -1065,6 +1068,7 @@ func _physics_process(dt):
 		naiwa.rotation.y=lerp_angle(naiwa.rotation.y,atan2(-axis.x,-axis.z),min(1.0,dt*15))
 
 func _process(_dt):
+	if deck.opened:return
 	naiwa.animator.active=not shop.opened and not guardian.active
 	if naiwa.laugh_voice.stream_paused!=shop.opened:naiwa.laugh_voice.stream_paused=shop.opened
 	if shop.opened:
@@ -2489,7 +2493,8 @@ func switch_time():
 	message(TIME_NAMES[time_id]+"    "+clock_text())
 
 func clock_text():
-	return "%02d:%02d"%[int(light_hour),int(light_hour*60)%60]
+	var minutes=floori(light_hour*60.+.0001)%1440
+	return "%02d:%02d"%[floori(minutes/60.),minutes%60]
 
 func set_light():
 	var env=cam.environment
@@ -3287,6 +3292,7 @@ func save_photo():
 	message("已保存到 Photos 文件夹" if result==OK else "照片未能保存")
 
 func consume_input(e):
+	if deck.handle(e):return true
 	if guardian.handle(e):return true
 	if not guardian.active and naiwa.combat_input(self,e):return true
 	if festival.handle(e):return true
@@ -3297,7 +3303,7 @@ func consume_input(e):
 			manual=false
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if overview else Input.MOUSE_MODE_CAPTURED
 			return true
-		if k in [KEY_L,KEY_F1] and not photomode:
+		if k==KEY_L and not photomode:
 			manual=not manual or (journal_open!=(k==KEY_L))
 			journal_open=k==KEY_L
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if manual or overview else Input.MOUSE_MODE_CAPTURED
@@ -3426,26 +3432,8 @@ func pill_text(x,y,key,desc):
 	label(key,x+(width-length)/2,y+21,16,"fbd483")
 	label(desc,x+width+11,y+22,17,"e2eff0")
 
-func controls(w,h):
-	ui.draw_rect(Rect2(0,0,w,h),Color("081e29a6"))
-	var x=(w-868)/2
-	var y=(h-584)/2
-	panel(x,y,868,584,"102e38fc")
-	label("稷下漫步",x+43,y+61,32,"fff2ce")
-	label("山东理工大学    /    西校区                                   V 1.3",x+235,y+56,17,"a6c0bf")
-	label("F1    关闭",x+737,y+54,18,"ffd689")
-	ui.draw_line(Vector2(x+42,y+86),Vector2(x+822,y+86),Color("41616a"))
-	var items=[
-		[["WASD","移动  ·  Shift 加速"],["滚轮","缩放镜头"],["空格","跳跃"],["B","骑车 / 下车"],["V","第一 / 第三人称"],["E","交互 / 坐下 / 起身"],["Q","离开房间"],["R","回到附近地标"]],
-		[["M","校园地图与传送"],["N","开启或结束路线"],["0","21 号公寓"],["F","第四餐厅"],["J","5 号教学楼"],["K","3 号教学楼"],["1","逸夫图书馆"],["5","稷下湖"]],
-		[["P","自由拍照模式"],["F12","保存无界面截图"],["T","切换时段"],["Y","自动昼夜 / 暂停"],["G","晴天 / 雨 / 雪"],["O","环境音开关"],["C","精细 / 流畅模式"],["H","隐藏或显示界面"]]]
-	for j in 3:
-		var xx=x+44+268*j
-		label(["探索","常去的地方","画面与声音"][j],xx,y+128,19,"f7c979")
-		for i in 8:pill_text(xx,y+149+i*43,items[j][i][0],items[j][i][1])
-	ui.draw_line(Vector2(x+42,y+510),Vector2(x+822,y+510),Color("41616a"))
-	label("~ 或 Ctrl + Tab  切换角色      X 飞行      空格 / Ctrl 升降      Shift 加速      Q 俯冲",x+44,y+537,16,"ffda9a")
-	label("祖国人    左键镭射  右键重拳     奶蛙    退格键变身  左键拳脚     F7 修复    Tab 商店",x+44,y+567,16,"c6dedd")
+func fullscreen():
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func hud():
 	var w=ui.size.x
@@ -3454,7 +3442,7 @@ func hud():
 	if manual:
 		if shop.opened:shop.draw(w,h)
 		elif journal_open:journal(w,h)
-		else:controls(w,h)
+		elif deck.opened:deck.menu()
 		return
 	if clean and not overview:return
 	if photomode:
@@ -3464,67 +3452,33 @@ func hud():
 			panel(w*.5-150,42,300,45,ink)
 			label(feedback,w*.5-130,72,18,"ffda8c")
 		return
-	panel(25,24,279,87,ink)
-	ui.draw_rect(Rect2(44,42,4,12),Color("ffd57e"))
-	label("祖国人  /  SDUT" if guardian.active else "奶蛙  /  SDUT",56,55,15,"ffce98")
-	if not overview:guardian.switch_button()
-	label("稷下漫步" if overview else (indoor if indoor!="" else district()),43,91,22 if indoor!="" else 25)
 	if overview:
+		panel(24,24,245,62,ink)
+		label("稷下漫步   /   西校区",45,64,21,"ffda8c")
 		map_ui(w,h,ink)
 		return
+	guardian.wake.draw(self,Vector2(w,h)*.5,w,h)
+	deck.status(w,h)
 	guide_ui(w,h)
 	if naiwa.titan:
 		naiwa.titan_hud(self,w,h)
 		return
 	shop.bar(w,h)
 	festival.draw(w,h)
-	panel(w-248,24,222,70,ink)
-	var center=Vector2(w-207,59)
-	ui.draw_circle(center,25,Color("264954"))
-	var n=Vector2(sin(yaw),-cos(yaw))
-	var side=n.orthogonal()*6
-	ui.draw_colored_polygon(PackedVector2Array([center+n*14,center+side-n*6,center-n*3,center-side-n*6]),glow)
-	label("N",center.x+n.x*19-4,center.y+n.y*19+4,11)
-	label(clock_text(),w-168,67,23,"fff3d8")
-	label(["晴","雨","雪"][climate],w-68,66,19,"a6dccc")
 	if action_text!="" or riding:
 		var desc=prompt if not riding else "下车"
 		var pw=font.get_string_size(desc,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x+77
 		panel(w/2-pw/2,h-137,pw,45,ink)
 		pill_text(w/2-pw/2+13,h-130,"B" if riding else "E",desc)
-	if indoor!="":
-		panel(25,h-74,528,49,ink)
-		pill_text(36,h-65,"F1","操作")
-		pill_text(144,h-65,"V","视角")
-		pill_text(249,h-65,"E","互动")
-		pill_text(352,h-65,"Q","回到室外")
-	else:
-		panel(25,h-74,690,49,ink)
-		pill_text(36,h-65,"F1","操作")
-		if guardian.flying:
-			pill_text(137,h-65,"空格","升")
-			pill_text(249,h-65,"Ctrl","降")
-			pill_text(350,h-65,"Shift","加速")
-			pill_text(492,h-65,"Q","俯冲")
-			pill_text(601,h-65,"V","视角")
-		else:
-			pill_text(148,h-65,"M","地图")
-			pill_text(258,h-65,"N","路线")
-			pill_text(366,h-65,"B","骑行")
-			pill_text(478,h-65,"P","拍照")
-			pill_text(586,h-65,"L","手帐")
-		guardian.draw(w,h)
-		if not guardian.active and festival.gear<0 and not riding and not seated and action_text=="":
-			panel(25,h-121,309,39,ink)
-			label("退格键  超级奶蛙     左键  "+("踢腿" if naiwa.kick_next else "挥拳"),42,h-95,16,"ffd578")
+	guardian.draw(w,h)
 	if pet_happy>.0 and pet_target!=null:
 		var pos=companions[pet_target][0].position+Vector3.UP*1.56
 		if not cam.is_position_behind(pos) and cam.position.distance_to(pos)<30:
 			var uv=cam.unproject_position(pos)
 			label("♥",uv.x-15,uv.y,34,"ff7658")
 	if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED and not qa:
-		panel(w/2-118,h/2-28,236,51,ink)
-		label("点击画面继续探索",w/2-80,h/2+6,20)
+		panel(w/2-217,h/2-28,434,51,ink)
+		label("点击空白处继续探索    ·    F1  打开设置",w/2-181,h/2+6,19)
 
 
 func _notification(what):

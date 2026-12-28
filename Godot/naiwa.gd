@@ -240,9 +240,6 @@ func combat_step(g,dt):
 			var size=g.shop.factor
 			var origin=g.player.position+Vector3.UP*size*(.82 if kicking else 1.16)
 			g.festival.timber.swipe(g.festival,origin,origin+front*size*(3.4 if kicking else 2.9),.68*size)
-		for o in g.festival.visitors.duplicate():
-			var rel=o.pos-g.player.position
-			if rel.length()<3.6*g.shop.factor and front.dot(rel)>0.:g.festival.collect(o)
 	if combo>=1.08:
 		combo=-1.
 		if buffered:begin_attack(g)

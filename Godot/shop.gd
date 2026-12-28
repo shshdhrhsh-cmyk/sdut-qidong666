@@ -435,23 +435,10 @@ func draw(w,h):
 	g.label("室外使用技能    /    X   捧腹大笑",x+805,y+650,16,dim)
 
 func bar(w,h):
-	g.panel(25,120,279,47,"102a35e8")
-	coin(52,143,10)
-	g.label("无限" if unlimited else str(coins),71,151,20,"ffda82")
-	g.label("Tab   任务与商店",151,150,17,"d2eee5")
-	if toast_time>0. or not disk_ok:
-		g.panel(25,176,279,44,"165450ef")
-		g.label(toast if disk_ok else "存档不可用，请检查写入权限",43,205,17,"ffdd8c")
-	elif g.guardian.active and g.indoor=="":
-		g.panel(25,176,279,44,"392933ed")
-		g.label("Z   正面展示     F7   修复校园",43,205,16,"ffddba")
-	elif not done.has(0) and g.indoor=="":
-		g.panel(25,176,279,44,"102a35cf")
-		g.label("X   捧腹大笑一次    +40 金币",43,205,17,"ffdd8c")
 	if boost>0.:
 		g.panel(w-248,103,222,42,"102a35e8")
 		g.label("橘子汽水    %d 秒"%ceili(boost),w-223,131,17,"ffda82")
-	if g.guardian.active or owned.is_empty() or g.indoor!="":return
+	if g.deck.folded or g.guardian.active or owned.is_empty() or g.indoor!="":return
 	var x=w-25-154*(level_count())
 	for i in 4:
 		if not owned.has(i):continue

@@ -94,8 +94,15 @@ func heat_test():
 		game.yaw=.72*sin(i*.038)
 		game._process(STEP)
 		peak=maxi(peak,b.pending.size()-b.cursor)
-	print("CAMPUS SWEEP hits ",b.count," peak pending ",peak)
-	check(b.count>=15 and peak<32,"campus sweep")
+	# Once the entire target has dropped the beam passes through open air.
+	# Keep the cadence assertion above on the fixed test wall and verify that
+	# the swept dormitory was actually cleared across its original width.
+	print("CAMPUS SWEEP hits ",b.count," peak pending ",peak," dropped ",b.fall.dropped)
+	var open=0
+	for offset in [-24.,-8.,8.,24.]:
+		var at=Vector3(-371.+offset,14.,-994.)
+		if not f.ray(at,at+Vector3.FORWARD*26.):open+=1
+	check(b.count>=8 and peak<32 and b.fall.dropped>=4 and open==4,"campus sweep")
 	u.firing=false
 	f.restore_all()
 	check(b.repairs.is_empty() and b.pending.is_empty(),"sweep reset")

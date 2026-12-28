@@ -13,6 +13,7 @@ void vertex(){
  vec3 p=MODEL_MATRIX[3].xyz+COLOR.rgb*age;
  float grow=kind<0.5?0.18+1.05*(1.-exp(-8.*t)):0.46+1.28*t;
  if(kind>1.5)grow=0.68+t;
+ if(kind>2.5)grow=0.38+1.34*(1.-exp(-4.*t));
  if(kind<0.5)p.y+=age*age*1.4;
  vec3 v=(VIEW_MATRIX*vec4(p,1.)).xyz;
  v.xy+=VERTEX.xy*r*grow;
@@ -36,6 +37,9 @@ void fragment(){
  }else if(info.y<1.5){
   col=mix(vec3(.3,.26,.21),vec3(.83,.79,.72),n);
   a*=.54*(1.-t);
+ }else if(info.y>2.5){
+  col=mix(vec3(.18,.146,.112),vec3(.69,.61,.49),n);
+  a*=.61*(1.-smoothstep(.12,1.,t));
  }else{
   col=vec3(7.,3.65,.9);
   a=pow(max(0.,1.-length(q)*2.),2.)*(1.-t);

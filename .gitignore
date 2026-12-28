@@ -1,11 +1,7 @@
-Godot/.godot/
-__pycache__/
-build/
-windows/
-shots/
-Photos/
-Shop.cfg
-Travel.cfg
+.godot/
 *.exe
 *.pck
-.env
+Shop.cfg
+Travel.cfg
+Interface.cfg
+__pycache__/

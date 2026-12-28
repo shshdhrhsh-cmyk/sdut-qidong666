@@ -28,7 +28,6 @@ func reset():
 	g.pitch=0.
 	f.safe=true
 	f.wait=600.
-	f.timer=600.
 	f.fire=0.
 func run():
 	g=load("res://campus.tscn").instantiate()

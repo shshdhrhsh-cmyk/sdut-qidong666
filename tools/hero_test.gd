@@ -25,7 +25,6 @@ func run():
 	root.add_child(game)
 	game.muted=true
 	game.festival.wait=1000.
-	game.festival.timer=1000.
 	u=game.guardian
 	var p=game.player
 	var f=game.festival
@@ -48,6 +47,9 @@ func run():
 	check(not u.active and not game.shop.opened,"Ctrl Tab")
 	press(KEY_ESCAPE)
 	click(MOUSE_BUTTON_LEFT,true,Vector2(218,50))
+	check(game.deck.opened,"open role selector")
+	await RenderingServer.frame_post_draw
+	click(MOUSE_BUTTON_LEFT,true,game.deck.hits["role1"].get_center())
 	check(u.active,"click switch")
 	game.qa=false
 	print("Mouse captured ",Input.mouse_mode)
