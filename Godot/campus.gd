@@ -582,32 +582,32 @@ func library():
 			box(x,13,z,5.8,26,30,GLASS,a,true)
 			for j in 6:
 				var level=2+j*4.6
-				box(sn*145.22,level,cs*145.22-146,6.26,.59,3.17,WALL,a)
+				box(sn*145.22,level,cs*145.22-146,6.26,.59,3.17,"e6decc",a)
 				box(sn*146.68,level-.32,cs*146.68-146,6.28,.1,.33,"69727c",a)
 				if j<5:box(sn*146.1,level+3.45,cs*146.1-146,6.16,.14,.24,INK,a)
 			for b in [-.014,0.,.014]:
 				var t=a+b
-				box(sin(t)*146.27,13,cos(t)*146.27-146,.315,26,1.83,WALL,t)
+				box(sin(t)*146.27,13,cos(t)*146.27-146,.315,26,1.83,"e6decc",t)
 				box(sin(t)*146.12,13,cos(t)*146.12-146,.54,26,.28,"c7bba4",t)
-			box(x,26.4,z,6.35,1.1,32,WALL,a)
+			box(x,26.4,z,6.35,1.1,32,"e6decc",a)
 			# Architectural dark slate roof deck & crisp parapet cap
 			box(x,27.08,z,6.0,0.34,28.5,"4a535c",a)
 			box(sn*145.6,27.32,cs*145.6-146,6.4,0.42,0.8,"5c646d",a)
 			# North-side stepped receding terrace ("攀登的阶梯" inspired by real Luban-Prize Yifu Library)
 			box(sn*113,10.5,cs*113-146,5.8,21,8.5,GLASS,a)
-			box(sn*113,21.2,cs*113-146,6.2,0.65,9.2,WALL,a)
+			box(sn*113,21.2,cs*113-146,6.2,0.65,9.2,"e6decc",a)
 			box(sn*113,21.55,cs*113-146,6.0,0.18,8.4,"4a535c",a)
 			box(sn*108,7.0,cs*108-146,5.8,14,7.0,GLASS,a)
-			box(sn*108,14.1,cs*108-146,6.2,0.6,7.6,WALL,a)
+			box(sn*108,14.1,cs*108-146,6.2,0.6,7.6,"e6decc",a)
 			if i%2==0:
-				box(sn*127,28.7,cs*127-146,0.8,4,0.8,WALL,a)
-			box(sn*127,30.8,cs*127-146,5.7,0.6,5,WALL,a)
+				box(sn*127,28.7,cs*127-146,0.8,4,0.8,"e6decc",a)
+			box(sn*127,30.8,cs*127-146,5.7,0.6,5,"e6decc",a)
 			box(sn*127,31.18,cs*127-146,5.9,0.18,5.2,"4a535c",a)
 			# North terraces have their own sills, recessed glazing and stone piers.
 			for level in 5:
 				var r=104.4 if level<3 else 108.6
 				var h=1.1+level*4.24
-				box(sn*r,h,cs*r-146,5.35,.85,1.17,WALL,a)
+				box(sn*r,h,cs*r-146,5.35,.85,1.17,"e6decc",a)
 				box(sn*(r-.62),h-.38,cs*(r-.62)-146,5.45,.128,.31,"aba79e",a)
 				box(sn*r,h+2.78,cs*r-146,5.18,.13,.69,"69727c",a)
 				for k in [-1,1]:
@@ -623,19 +623,19 @@ func library():
 			if i in [10,11,12]:
 				# Projecting glass bays, framed on three sides.
 				box(sn*147,18.2,cs*147-146,6.3,18.8,2.4,"245465",a)
-				box(sn*147,27.8,cs*147-146,6.4,.7,3.2,WALL,a)
-				box(sn*147,8.7,cs*147-146,6.4,.62,3.2,WALL,a)
+				box(sn*147,27.8,cs*147-146,6.4,.7,3.2,"e6decc",a)
+				box(sn*147,8.7,cs*147-146,6.4,.62,3.2,"e6decc",a)
 				for y in [12.6,16.4,20.2,24.0]:
 					box(sn*148.27,y,cs*148.27-146,6.24,.16,.16,"5c646d",a)
 				box(sn*148.27,18.2,cs*148.27-146,.16,18.8,.18,"5c646d",a)
 				if i!=11:
 					var b=a+side*sign(i-11)*.0205
-					box(sin(b)*147,18.2,cos(b)*147-146,.78,19.6,3.55,WALL,b)
+					box(sin(b)*147,18.2,cos(b)*147-146,.78,19.6,3.55,"e6decc",b)
 			if i==21:
 				# Solid end wall across the stepped floor slabs.
 				var end=a+side*.021
 				for span in [[131,31,27],[112,8,21],[106,5,14]]:
-					box(sin(end)*span[0],span[2]*.5,cos(end)*span[0]-146,1.1,span[2],span[1],WALL,end)
+					box(sin(end)*span[0],span[2]*.5,cos(end)*span[0]-146,1.1,span[2],span[1],"e6decc",end)
 				var normal=end+side*PI*.5
 				for line_id in 2:
 					var label=sign3(["厚 德   博 学","笃 行   至 善"][line_id],sin(end)*131.+sin(normal)*.697,23.2-3.74*line_id,cos(end)*131.-146+cos(normal)*.697,1.67,"a43829")
@@ -644,30 +644,30 @@ func library():
 				for r in [119,122,125,137,140,143]:
 					for y in [5.,13.,21.]:
 						box(sin(end)*r+side*.58*cos(end),y,cos(end)*r-146-side*.58*sin(end),.22,5.7,.84,GLASS,end)
-		box(13*side,13,-15,2,26,29,WALL,0,true)
+		box(13*side,13,-15,2,26,29,"e6decc",0,true)
 	box(0,10,-14,25,20,21,"245465",0,true)
 	for i in range(-11,12,2): box(i,10,-3.42,0.09,20,0.12,DARK)
 	for i in range(4,21,4): box(0,i,-3.4,25,0.14,0.15,DARK)
-	box(0,30.8,-19,28,0.6,5,WALL)
+	box(0,30.8,-19,28,0.6,5,"e6decc")
 	box(0,31.2,-19,28.4,0.22,5.4,"4a535c")
 	# Keep the crown open to the sky. The glazed atrium ends below the bridge.
-	box(0,20.25,-15,24,.65,22,WALL)
+	box(0,20.25,-15,24,.65,22,"e6decc")
 	box(0,20.66,-15,20,.24,15,GLASS)
 	for side in [-1,1]:
-		box(4.45*side,25.48,-19,1.36,10.25,4.1,WALL)
+		box(4.45*side,25.48,-19,1.36,10.25,4.1,"e6decc")
 		box(4.45*side,30.11,-19,3.1,.75,4.6,STONE)
 		for y in [6,11,16]:
 			box(11.7*side,y,-3,.55,1.,1.8,STONE)
 	box(0,30.32,-19,27.5,.46,4.4,STONE)
-	box(0,30.82,-16.38,29.,.73,.38,WALL)
+	box(0,30.82,-16.38,29.,.73,.38,"e6decc")
 	for j in range(-11,12):
 		box(j,4.71,-1.3,.07,.22,4.61,"69727c")
 	for side in [-1,1]:
-		box(9.67*side,2.32,-.9,.41,4.72,2.03,WALL)
+		box(9.67*side,2.32,-.9,.41,4.72,2.03,"e6decc")
 		box(9.67*side,.36,-.9,.62,.72,2.31,"69727c")
-	box(0,5,-2,20,0.55,6,WALL)
+	box(0,5,-2,20,0.55,6,"e6decc")
 	box(0,5.32,-2,20.3,0.16,6.2,"4a535c")
-	for i in range(-8,9,2): box(i,2.4,-2.8,0.12,4.8,0.3,WALL)
+	for i in range(-8,9,2): box(i,2.4,-2.8,0.12,4.8,0.3,"e6decc")
 	sign3("逸 夫 图 书 馆",0,14,-3.18,2.1,GOLD)
 	box(0,0.04,18,100,0.09,44,WALK)
 	box(0,0.04,113,15,0.08,155,WALK)
@@ -1136,6 +1136,7 @@ func _exit_tree():
 	deck.save()
 	shop.save()
 
+var terrace=preload("res://terrace.gd").new()
 var passage=preload("res://gallery/pavilion.gd").new()
 
 func _ready():
@@ -1175,6 +1176,8 @@ func _ready():
 	pitch=.054
 	deck.setup(self)
 	add_child(passage)
+	add_child(terrace)
+	terrace.dense.visible=not reduced
 	if not qa:
 		select_role(deck.preferred_role)
 		message("F1  角色选择     ·     ~  快速换人     ·     F6  折叠状态栏")
@@ -2773,6 +2776,7 @@ func set_season(value):
 	season=clampi(value,0,3)
 	meadow.update(season,winter,1. if climate==1 else 0.)
 	passage.borders.season(season,climate==2)
+	terrace.update(season,climate==2)
 	grove.shader_mat.set_shader_parameter("season",season)
 	for shrub in garden_mats:shrub.set_shader_parameter("season",season)
 	for m in finishes:
@@ -2788,6 +2792,7 @@ func change_weather(n):
 	winter=1.0 if n==2 else 0.0
 	meadow.update(season,winter,1. if climate==1 else 0.)
 	passage.borders.season(season,climate==2)
+	terrace.update(season,climate==2)
 	var m=StandardMaterial3D.new()
 	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color=Color("aebbc4") if n!=2 else Color.WHITE
@@ -3750,6 +3755,7 @@ func low_detail():
 	reduced=not reduced
 	grove.reduce_detail(reduced)
 	meadow.quality(reduced)
+	terrace.dense.visible=not reduced
 	for shrub in garden_mats:shrub.set_shader_parameter("economy",reduced)
 	for entry in rounded_scenery:
 		entry[0].mesh=entry[1][1 if reduced else 0]
@@ -4186,7 +4192,15 @@ func forecourt():
 			# Stone planters with slatted seats, trees and flowering borders
 			var z=14.3
 			box(x,.27,z,10.4,.52,6.2,"cdbfb1",0,true)
-			box(x,.57,z,10.72,.134,6.52,"eee1ca")
+			box(x,.57,z,10.72,.134,6.52,"e7ddcd")
+			# Recessed granite footing and cap. Keep all the paving unobstructed.
+			box(x,.15,z,10.46,.126,6.26,"5c646d")
+			box(x,.462,z,10.47,.064,6.27,"847d70")
+			for side in [-1,1]:
+				for joint in range(-4,5):
+					box(x+joint*1.14,.636,z+side*3.11,.025,.009,.305,"847d70")
+				for j in range(-2,3):
+					box(x+side*5.2,.636,z+j*1.14,.31,.009,.025,"847d70")
 			box(x,.664,z,9.92,.065,5.87,"79543a")
 			for j in range(3):
 				grove.plant(x-3.48+3.48*j,z,randf_range(7.1,10.7),[1,5,0][j])
@@ -4199,8 +4213,16 @@ func forecourt():
 			bench(x,z+3.66)
 			lamp(x+s*5.98,z+3.51)
 			for q in [-1,1]:
-				for j in range(7):
-					box(x+q*3.16,.2,z+3.67+(j-3)*.123,3.2,.41,.091,"aa6338")
+				var bx=x+q*3.16
+				for support in [-1,1]:
+					box(bx+support*1.21,.26,z+3.71,.128,.35,.64,DARK)
+					box(bx+support*1.21,.121,z+3.71,.22,.063,.71,"69727c")
+				box(bx,.385,z+3.71,3.08,.072,.572,"5c646d")
+				for j in range(6):
+					var bz=z+3.71+(j-2.5)*.127
+					box(bx,.466,bz,3.12,.092,.112,["a36038","ac7248","ab7850"][j%3])
+					for end in [-1,1]:
+						box(bx+end*1.21,.515,bz,.032,.009,.032,"69727c")
 		for i in range(3):
 			var x=s*(57+i*19)
 			for j in range(2):

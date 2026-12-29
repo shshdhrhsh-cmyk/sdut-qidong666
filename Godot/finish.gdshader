@@ -108,6 +108,14 @@ void fragment(){
 		float grime=n(u*.43)*.21+patch_n*.16;
 		c=mix(vec3(.25,.245,.23),slab*vec3(1.07,1.16,1.29),.87);
 		c*=.79+grime;
+		// Soft contact at the four raised planters; dimensions follow forecourt().
+		if(abs(p.x)<50. && abs(p.z-14.3)<6.) {
+			vec2 q=vec2(min(abs(abs(p.x)-24.),abs(abs(p.x)-39.)),abs(p.z-14.3));
+			float edge=length(max(vec2(0.),q-vec2(5.2,3.1)));
+			c*=.58+.42*smoothstep(.0,.57,edge);
+			float under=1.-smoothstep(.33,.61,abs(q.y-3.71));
+			c*=1.-.24*under*(1.-smoothstep(4.5,4.85,q.x));
+		}
 		vec2 zones=face/(scale*2.);
 		c*=1.-.30*seam(zones,.003);
 		c=mix(c,vec3(.70,.75,.79),winter*(.38+.54*patch_n));
@@ -227,6 +235,11 @@ void fragment(){
 		vec3 tint=blue_glass?vec3(.42,.64,.92):vec3(.52,.65,.74);
 		c=mix(room_c*.67,refl*tint,(blue_glass?.57:.35)+.24*fres);
 		c*=.64+.25*jitter+.29*seed;
+		// More neutral glazing at the curved library facade.
+		if(abs(p.x)<125. && abs(p.z+65.)<72.){
+			c*=mix(vec3(.85,.88,.77),vec3(.64,.81,.62),float(blue_glass));
+			c*=.79+.21*smoothstep(0.,.22,min(fract(tile.y),1.-fract(tile.y)));
+		}
 		if(!blue_glass)c*=vec3(.83,.83,.82);
 		float lit=smoothstep(.64,.68,seed);
 		float trim=frame*md;

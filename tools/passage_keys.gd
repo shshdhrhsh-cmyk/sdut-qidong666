@@ -36,6 +36,13 @@ func run():
 	for i in 24: await physics_frame
 	check(g.player.position.distance_to(g.SPAWNS[0])<1, "Key 1")
 	check(g.role == g.Role.ATRI, "Expected default walking avatar")
+	var initial = g.reduced
+	for i in 2:
+		press(KEY_C,true)
+		press(KEY_C,false)
+		await process_frame
+		check(g.terrace.dense.visible != g.reduced, "Border quality switch")
+		check(g.reduced == (not initial if i==0 else initial), "Quality key")
 	await move(KEY_W,83)
 	await move(KEY_D,683)
 	check(g.district()=="风途 · 旅行设计展" and g.indoor=="", "Enter")
@@ -43,9 +50,11 @@ func run():
 	for i in 4:
 		g.set_season(i)
 		await process_frame
+		check(g.terrace.blooms.visible==(i!=3), "Seasonal flower visibility")
+	g.set_season(1)
 	g.change_weather(2)
 	await process_frame
-	check(not g.weather.visible, "Shelter")
+	check(not g.weather.visible and not g.terrace.blooms.visible, "Shelter and snow cover")
 	await move(KEY_A,196)
 	check(g.weather.visible and not g.passage.sheltered(g.player.position), "Outside")
 	print("Keyboard gallery walk ", "FAIL" if failed else "PASS")
