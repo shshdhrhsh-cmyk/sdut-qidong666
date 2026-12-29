@@ -22,6 +22,7 @@ func _ready():
 	build_room()
 	build_front()
 	furnish()
+	exhibits()
 	bake()
 
 func sheltered(p: Vector3) -> bool:
@@ -170,3 +171,24 @@ func furnish():
 	box(0,.48,-4.89,2.86,.14,.73,HONEY,true)
 	box(0,.275,-4.89,2.56,.44,.58,INK,true)
 	box(0,.81,-5.19,2.86,.57,.13,HONEY,true)
+
+func exhibits():
+	# The imported meshes are static museum pieces with no vehicle controllers.
+	var tourer = preload("res://gallery/Tourer.glb").instantiate()
+	var skylark = preload("res://gallery/Skylark.glb").instantiate()
+	add_child(tourer)
+	add_child(skylark)
+	tourer.position = Vector3(5.8,.218,.27)
+	tourer.rotation.y = .28
+	skylark.position = Vector3(-5.8,.218,.27)
+	collision(Vector3(5.8,.97,.27),Vector3(3.1,1.5,4.7))
+	collision(Vector3(-5.8,1.31,.1),Vector3(2.04,2.21,5.92))
+	collision(Vector3(-5.8,2.34,.5),Vector3(7.12,.34,1.56))
+	for s in [-1,1]:
+		var x = s*5.8
+		box(x,.65,-6.79,6.4,1.29,.12,HONEY)
+		lettering("01    /    云 雀" if s<0 else "02    /    海 岸",x,3.6,-6.81,.59)
+		lettering("S K Y L A R K" if s<0 else "C O A S T",x,2.81,-6.81,.28,LAMP)
+		box(x,.55,3.72,2.72,.72,.16,INK,true)
+		box(x,.91,3.72,2.74,.035,.21,BRONZE)
+		lettering("01   云雀   /   双座观光机" if s<0 else "02   海岸   /   敞篷旅行车",x,.58,3.822,.16)
