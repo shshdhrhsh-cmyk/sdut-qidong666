@@ -54,6 +54,11 @@ func run():
 	await snap("roles")
 	await press("tab1")
 	await snap("weather")
+	var trees=g.grove.tree_count
+	for i in [0,2,3,1]:
+		await press("season"+str(i))
+		check(g.season==i and g.grove.shader_mat.get_shader_parameter("season")==i and g.grove.tree_count==trees,"season "+str(i))
+	check(g.climate==0,"changing seasons keeps weather")
 	await press("hour3")
 	await press("weather2")
 	check(g.time_id==3 and g.climate==2 and not g.realtime,"night and snow")
@@ -63,6 +68,7 @@ func run():
 	check(g.realtime,"auto")
 	await press("hour1")
 	await press("weather0")
+	check(not g.weather.visible and not g.weather.emitting, "precipitation cleared")
 	await press("tab2")
 	await snap("settings")
 	await press("fx1")

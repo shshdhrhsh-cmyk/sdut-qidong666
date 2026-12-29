@@ -27,18 +27,21 @@ void sky(){
 	c=mix(c,mix(haze,vec3(1.,.96,.90),.22*(1.-stars)),horizon_glow*.45);
 	vec2 u=v.xz/(h+.11);
 	float s=max(0.,dot(v,sunvec));
-	vec3 tint=mix(vec3(1.,.82,.56),vec3(.72,.84,1.),stars);
-	c+=tint*(.18*pow(s,10.)+.58*pow(s,120.)+3.8*smoothstep(.9993,.99968,s))*(1.-cloudy*.92);
+	vec3 tint=mix(mix(vec3(1.,.48,.19),vec3(1.,.91,.77),smoothstep(.08,.63,sunvec.y)),vec3(.72,.84,1.),stars);
+	c+=tint*(.22+.56*exp(-sunvec.y*6.))*pow(s,4.)*(1.-stars)*(1.-cloudy);
+	c+=tint*(.23*pow(s,10.)+1.35*pow(s,180.)+1.9*pow(s,1520.)+18.*smoothstep(.99989,.99997,s))*(1.-cloudy*.92);
 	vec2 st=(v.xz/(h+1.))*860.;
 	float sparkle=hash(floor(st));
 	c+=smoothstep(.9982,1.,sparkle)*max(0.,1.-length(fract(st)-.5)*2.)*stars*1.4;
 	// Soft layered cumulus clouds with sunward rim lighting
-	vec2 uv=u*.85+vec2(sky_time*.007,sky_time*.0025);
-	float f=fbm(uv)+fbm(uv*2.35)*.24;
+	vec2 uv=u*vec2(1.,1.34)+vec2(sky_time*.007,sky_time*.0025);
+	float f=.86*fbm(uv)+fbm(uv*2.61)*.25+.12*fbm(uv*8.5);
 	float f_sun=fbm(uv+sunvec.xz*.045);
-	float a=smoothstep(.58-cloudy*.35,.88-cloudy*.30,f);
-	float shade=clamp(.68+(f-f_sun)*1.6,0.45,1.18);
-	vec3 puff=cloud*shade+tint*pow(s,10.)*.22;
+	float a=smoothstep(.605-cloudy*.32,.808-cloudy*.35,f);
+	float shade=clamp(1.04+(f_sun-f)*1.35,0.46,1.15);
+	vec3 puff=cloud*shade+tint*pow(s,12.)*.55*(1.-stars)*(1.-cloudy);
 	c=mix(c,puff,a*smoothstep(.004,.11,h)*(1.-stars*.6));
-	COLOR=c;
+	float veil=fbm(u*vec2(.9,5.7)+sky_time*.003);
+	c=mix(c,cloud*.97,.27*smoothstep(.51,.82,veil)*smoothstep(.06,.42,h)*(1.-stars));
+	COLOR=c*(1.12-.12*stars);
 }

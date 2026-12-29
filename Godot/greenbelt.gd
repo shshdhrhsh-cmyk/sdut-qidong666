@@ -282,6 +282,14 @@ func build(world):
 	bind(world)
 	perimeter()
 	infill()
+	# Keep the existing planting budget. Replace trees displaced by the corrected
+	# sidewalks in free sites beside the boundary, using the same clearance tests.
+	zone="boundary"
+	for i in 1800:
+		if g.grove.tree_count>=12574:break
+		var x=rng.randf_range(-699.,1239.)
+		var z=rng.randf_range(314.,352.) if i%2 else rng.randf_range(-1102.,-1078.)
+		put(Vector2(x,z),rng.randf_range(10.,14.),SHADE_TONES[i%SHADE_TONES.size()],5.6)
 	shade.set_data(1024,768,false,Image.FORMAT_R8,initial_pixels)
 	initial_pixels.clear()
 	shade.generate_mipmaps()

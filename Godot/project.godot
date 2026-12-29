@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="稷下漫步 · 奶蛙 NaiWa"
+config/name="稷下漫步 · 光影校园"
 run/main_scene="res://campus.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 run/max_fps=120

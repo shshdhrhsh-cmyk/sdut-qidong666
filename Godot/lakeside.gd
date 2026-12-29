@@ -50,6 +50,7 @@ func build(g):
 	grass.shader = g.surface
 	grass.set_shader_parameter("tone", Color("75a45e"))
 	grass.set_shader_parameter("mode", 2)
+	g.surfaces.apply(grass,2)
 	g.finishes.append(grass)
 	for m in MOUNDS:
 		var st = SurfaceTool.new()

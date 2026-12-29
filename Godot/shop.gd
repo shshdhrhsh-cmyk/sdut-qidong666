@@ -8,7 +8,7 @@ const GOODS=[
 	["橘子汽水","购买即饮，户外步行提速 60 秒","即用",15,0.],
 	["薄荷糖","立即清空所有技能冷却","即用",10,0.]]
 const TASKS=[
-	["笑一个","站好后按 X，完整捧腹大笑一次",40],
+	["笑一个","切到奶蛙后按 X，完整大笑一次",40],
 	["猫咪朋友","靠近任意一只校园猫，按 E 摸摸它",35],
 	["四餐开饭","F 到第四餐厅，取餐后找座位用餐",45],
 	["今天有课","J 或 K 到教学楼，按 E 进入教室",40],
@@ -438,7 +438,7 @@ func bar(w,h):
 	if boost>0.:
 		g.panel(w-248,103,222,42,"102a35e8")
 		g.label("橘子汽水    %d 秒"%ceili(boost),w-223,131,17,"ffda82")
-	if g.deck.folded or g.guardian.active or owned.is_empty() or g.indoor!="":return
+	if g.deck.folded or g.role!=g.Role.FROG or owned.is_empty() or g.indoor!="":return
 	var x=w-25-154*(level_count())
 	for i in 4:
 		if not owned.has(i):continue

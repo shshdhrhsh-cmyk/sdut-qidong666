@@ -36,7 +36,9 @@ func run():
 	for i in 40:
 		p.velocity=Vector3.DOWN*3.
 		p.move_and_slide()
-	check(not u.active and not u.visible and game.naiwa.visible,"default frog")
+	check(game.role==game.Role.ATRI and game.atri.visible,"default atri")
+	press(96)
+	check(not u.active and not u.visible and game.naiwa.visible,"switch to frog")
 	check(p.is_on_floor(),"player grounded")
 	press(KEY_BACKSPACE)
 	check(game.naiwa.titan,"original titan")
@@ -126,6 +128,8 @@ func run():
 	press(KEY_X)
 	check(f.gear<0 and u.flying,"flight clears equipment")
 	press(96)
+	check(game.atri.visible and not u.active and not u.flying,"atri after flight")
+	press(96)
 	check(not u.active and game.naiwa.visible and not u.visible and not u.flying,"frog restored")
 	press(96)
 	p.position=Vector3(578,18,-557)
@@ -134,6 +138,7 @@ func run():
 	check(u.flying,"water hover protection")
 	press(96)
 	check(not game.wet(p.position) and not u.active,"dry return over lake")
+	press(96)
 	press(KEY_PERIOD)
 	check(game.naiwa.combo>=0 and not game.naiwa.kicking,"frog punch")
 	game.naiwa.combat_step(game,1.2)

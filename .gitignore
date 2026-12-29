@@ -1,7 +1,14 @@
-.godot/
+**/.godot/
+**/__pycache__/
+*.blend[0-9]*
+*.log
+*.tmp
 *.exe
 *.pck
+*.zip
+Interface.cfg
 Shop.cfg
 Travel.cfg
-Interface.cfg
-__pycache__/
+Photos/
+captures/
+windows/

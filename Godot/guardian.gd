@@ -189,33 +189,7 @@ func remember_ground():
 		dry_valid=true
 
 func change():
-	remember_ground()
-	if g.riding:g.mount(false)
-	if g.seated:g.stand()
-	g.naiwa.end_form(g)
-	g.naiwa.cancel()
-	g.naiwa.reset_attack()
-	for limb in g.naiwa.view_limbs:limb.visible=false
-	g.festival.clear()
-	g.shop.reset()
-	reset_motion()
-	g.player.velocity=Vector3.ZERO
-	g.carried.visible=false
-	g.tray_time=0.
-	active=not active
-	if not active and g.wet(g.player.position):
-		g.player.position=dry_spot+Vector3.UP*.14 if dry_valid else g.SPAWNS[9]+Vector3.UP*.35
-	facing=g.yaw
-	g.naiwa.rotation.y=g.yaw
-	g.naiwa.position=Vector3.ZERO
-	front=active and not g.first_person and g.indoor=="" and g.player.is_on_floor()
-	if front:facing+=PI
-	g.first_view_visible(not g.first_person)
-	if g.indoor=="":
-		g.cam.fov=66.
-		g.zoom=3.42 if active else 4.46
-		g.pitch=.08
-	g.message("祖国人    ·    退格键 极限模式    X 飞行    左键 镭射" if active else "奶蛙    ·    退格键 超级奶蛙    左键 拳脚")
+	g.select_role(g.Role.FROG if active else g.Role.HERO)
 
 func available():
 	return g.indoor=="" and not g.seated and not g.riding and not g.carried.visible and g.festival.gear<0
@@ -224,9 +198,6 @@ func handle(e):
 	if e is InputEventMouseButton and not e.pressed and e.button_index==MOUSE_BUTTON_LEFT:firing=false
 	if g.manual or g.photomode or g.overview:return false
 	var k=e.keycode if e is InputEventKey and e.pressed and not e.echo else 0
-	if k==96 or (k==KEY_TAB and e.ctrl_pressed) or (k!=0 and e.physical_keycode==96):
-		change()
-		return true
 	if not active:return false
 	if k in [KEY_F7,KEY_ESCAPE,KEY_M,KEY_TAB,KEY_L,KEY_F1,KEY_P,KEY_V]:
 		reset_fx()

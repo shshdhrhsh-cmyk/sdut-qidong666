@@ -1,6 +1,6 @@
 extends RefCounted
 # Single UI space for hit testing and drawing, including ultrawide windows.
-const PORTRAITS=[preload("res://art/frog.webp"),preload("res://art/hero.webp")]
+const PORTRAITS=[preload("res://art/frog.webp"),preload("res://art/hero.webp"),preload("res://art/atri.webp")]
 const TIMES=[preload("res://art/time0.webp"),preload("res://art/time1.webp"),preload("res://art/time2.webp"),preload("res://art/time3.webp")]
 const TABS=["角色选择","环境与时间","画面与操作","按键指南"]
 const FG="f4f9f7"
@@ -21,6 +21,7 @@ var sensitivity=1
 var hits={}
 var path=""
 var disk_ok=true
+var preferred_role=2
 
 func setup(game):
 	g=game
@@ -31,6 +32,7 @@ func setup(game):
 	var cfg=ConfigFile.new()
 	disk_ok=cfg.load(path)==OK
 	if not disk_ok:return
+	preferred_role=clampi(int(cfg.get_value("view","role",2)),0,g.ROLE_NAMES.size()-1)
 	folded=cfg.get_value("view","compact",false)==true
 	speed_fx=clampi(int(cfg.get_value("view","speed",2)),0,2)
 	sensitivity=clampi(int(cfg.get_value("view","mouse",1)),0,2)
@@ -42,7 +44,7 @@ func setup(game):
 func save():
 	if path=="" or not disk_ok:return
 	var cfg=ConfigFile.new()
-	var settings={"compact":folded,"speed":speed_fx,"mouse":sensitivity,"low":g.reduced,"mute":g.muted}
+	var settings={"compact":folded,"speed":speed_fx,"mouse":sensitivity,"low":g.reduced,"mute":g.muted,"role":g.role}
 	for key in settings:cfg.set_value("view",key,settings[key])
 	disk_ok=cfg.save(path)==OK
 
@@ -53,7 +55,7 @@ func toggle():
 	g.guardian.reset_fx()
 	g.guardian.strike=-1.
 	g.festival.safe=true
-	g.naiwa.animator.active=not opened and not g.guardian.active
+	g.naiwa.animator.active=not opened and g.role==g.Role.FROG
 	g.naiwa.laugh_voice.stream_paused=opened
 	g.naiwa.roar.stream_paused=opened or g.overview
 	g.naiwa.strike.stream_paused=opened or g.overview
@@ -116,7 +118,7 @@ func apply(id):
 	if id=="close":toggle()
 	elif id.begins_with("tab"):page=int(id.right(1))
 	elif id.begins_with("role"):
-		if int(id.right(1))!=int(g.guardian.active):g.guardian.change()
+		g.select_role(int(id.right(1)))
 		toggle()
 	elif id.begins_with("hour"):
 		g.realtime=false
@@ -124,6 +126,7 @@ func apply(id):
 		g.light_hour=g.TIMES[g.time_id]
 		g.set_light()
 	elif id.begins_with("weather"):g.change_weather(int(id.right(1)))
+	elif id.begins_with("season"):g.set_season(int(id.right(1)))
 	elif id=="auto":g.realtime=not g.realtime
 	elif id in ["prev","next"]:
 		g.realtime=false
@@ -230,7 +233,7 @@ func menu():
 	arc(Vector2(121,557),32,PI,TAU,"907e52",1.6)
 	for j in 4:line(Vector2(103+j*12,555),Vector2(103+j*12,613),"437373",2)
 	line(Vector2(96,555),Vector2(146,555),"71aca0",2)
-	text("SDUT   /   V1.7",32,666,16,SOFT)
+	text("SDUT   /   V2.1",32,666,16,SOFT)
 	text(TABS[page],281,65,32)
 	var close=hit("close",970,30,128,48)
 	box(970,30,128,48,"315663" if close else "213e49")
@@ -249,23 +252,26 @@ func menu():
 	ui.draw_set_transform(Vector2.ZERO)
 
 func roles():
-	text("选择角色后返回校园，切换时将收起装备并结束当前技能。",282,105,17,SOFT)
-	for i in 2:
-		var x=281+i*419
-		var chosen=int(g.guardian.active)==i
-		var over=hit("role"+str(i),x,135,398,464)
-		var accent=[GOLD,"a9cfff"][i]
-		box(x,135,398,464,"23434d" if over else "193641",17,MINT if chosen else accent if over else LINE,2 if chosen or over else 1)
-		ui.draw_texture_rect(PORTRAITS[i],Rect2(x+10,145,378,291),false)
-		box(x+23,158,57,28,"0a202bcd",8)
-		mid("0"+str(i+1),x+51,178,15,FG)
+	text("按 ~ 或 Ctrl + Tab 快速换人。切换时会收起装备并结束当前技能。",282,105,17,SOFT)
+	for i in PORTRAITS.size():
+		var x=281+i*278
+		var chosen=g.role==i
+		var over=hit("role"+str(i),x,135,261,464)
+		var accent=[GOLD,"a9cfff","ffc8b6"][i]
+		box(x,135,261,464,"23434d" if over else "193641",17,MINT if chosen else accent if over else LINE,2 if chosen or over else 1)
+		var tex=PORTRAITS[i]
+		var ww=tex.get_height()*244./285.
+		var crop=Rect2((tex.get_width()-ww)*.5,0,ww,tex.get_height())
+		ui.draw_texture_rect_region(tex,Rect2(x+9,145,244,285),crop)
+		box(x+18,155,39,25,"0a202bcd",8)
+		mid("0"+str(i+1),x+37,173,14,FG)
 		if chosen:
-			ui.draw_circle(Vector2(x+353,175),17,Color(MINT),true,-1,true)
-			tick(Vector2(x+353,175),INK)
-		text(["奶蛙","祖国人"][i],x+22,478,26)
-		text(["超级奶蛙     /     拳脚连击  ·  大笑","极限模式     /     高速飞行  ·  镭射眼"][i],x+22,512,17,accent)
-		box(x+20,535,358,45,MINT if chosen else accent if over else "30515d",10)
-		mid("正在使用" if chosen else "切换为"+["奶蛙","祖国人"][i],x+199,564,18,INK if chosen or over else FG)
+			ui.draw_circle(Vector2(x+225,171),15,Color(MINT),true,-1,true)
+			tick(Vector2(x+225,171),INK)
+		text(g.ROLE_NAMES[i],x+18,473,25)
+		text(["超级变身  ·  拳脚连击","高速飞行  ·  镭射眼","挥手  ·  鞠躬  ·  转圈"][i],x+18,508,16,accent)
+		box(x+16,534,229,46,MINT if chosen else accent if over else "30515d",10)
+		mid("正在使用" if chosen else "切换为"+g.ROLE_NAMES[i],x+130,564,18,INK if chosen or over else FG)
 func toggle_button(id,x,y,on,yes="开启",no="关闭"):
 	var over=hit(id,x,y,124,42)
 	box(x,y,124,42,"20514e" if on else "294550",10,MINT if over else "")
@@ -294,16 +300,34 @@ func environment():
 	text("每次 30 分钟",636,370,15,SOFT)
 	text("自动昼夜",852,371,18)
 	toggle_button("auto",954,343,g.realtime)
-	text("天气",282,453,22)
+	text("天气",300,455,19)
 	for i in 3:
-		var x=281+i*277
-		var over=hit("weather"+str(i),x,478,263,72)
+		var x=387+i*241
+		var over=hit("weather"+str(i),x,417,229,60)
 		var on=g.climate==i
-		box(x,478,263,72,"20514f" if on else "274853" if over else "193641",13,MINT if on or over else LINE)
-		icon([1,4,5][i],x+40,514,[GOLD,"9ed1ff","d5ecff"][i])
-		text(["晴天","小雨","飘雪"][i],x+73,521,20)
-		if on:tick(Vector2(x+229,514),MINT)
-	text("手动调时会暂停昼夜变化。开启自动昼夜后，校园里的一天约为 10 分钟。",282,597,16,SOFT)
+		box(x,417,229,60,"20514f" if on else "274853" if over else "193641",12,MINT if on or over else LINE)
+		icon([1,4,5][i],x+33,447,[GOLD,"9ed1ff","d5ecff"][i])
+		text(["晴天","小雨","飘雪"][i],x+62,455,19)
+		if on:tick(Vector2(x+199,447),MINT)
+	text("季节",300,539,19)
+	for i in 4:
+		var x=387+i*181
+		var over=hit("season"+str(i),x,492,168,78)
+		var on=g.season==i
+		box(x,492,168,78,"20514f" if on else "274853" if over else "193641",12,MINT if on or over else LINE)
+		var tint=["ffb9c7","9aca77","f2b254","b9d6ed"][i]
+		var p=Vector2(x+31,531)
+		if i==0:
+			for j in 5:ui.draw_circle(p+Vector2.from_angle(j*TAU/5.)*7.,5.5,Color(tint),true,-1,true)
+			ui.draw_circle(p,3.,Color(GOLD),true,-1,true)
+		elif i==3:icon(5,p.x,p.y,tint)
+		else:
+			ui.draw_colored_polygon(PackedVector2Array([p+Vector2(-9,9),p+Vector2(-10,-1),p+Vector2(-5,-8),p+Vector2(11,-12),p+Vector2(9,1),p+Vector2(2,8)]),Color(tint))
+			line(p+Vector2(-13,13),p+Vector2(5,-5),tint,1.7)
+			line(p+Vector2(-7,7),p+Vector2(5,-5),"20514f",1.5)
+		text(["春花","夏荫","金秋","冬林"][i],x+58,538,19,MINT if on else FG)
+		if on:tick(Vector2(x+141,531),MINT)
+	text("天气和季节可自由搭配。开启自动昼夜后，校园里的一天约为 10 分钟。",282,606,16,SOFT)
 
 func display_options():
 	text("画质、声音、状态栏、光效和灵敏度保存在本机。",282,105,17,SOFT)
@@ -331,6 +355,8 @@ func guide():
 		[["WASD","移动"],["Shift","加速"],["空格","跳跃 / 上升"],["Ctrl","飞行下降"],["V","切换视角"],["滚轮","缩放镜头"],["B","骑车 / 下车"],["E","互动 / 开箱"],["Q","离开 / 收起"],["R","回到附近地标"]],
 		[["~","快速换人"],["退格","终极技能 / 取消"],["左键","拳脚 / 镭射"],["右键","重拳 / 瞄准"],["X","大笑 / 飞行"],["Q","飞行俯冲"],["Z","正面展示"],["F2–5","奶蛙技能"],["F9 / 10","装备炮类"],["F7","恢复校园"]],
 		[["Tab","商店 · B 翻页"],["M","地图与传送"],["N","步行路线"],["L","旅行手帐"],["G","切换天气"],["T / Y","时段 / 昼夜"],["F6","折叠状态栏"],["H","隐藏界面"],["P","拍照模式"],["F12","保存截图"]]]
+	if g.role==g.Role.ATRI:
+		groups[1]=[["~","快速换人"],["U","挥手"],["I","鞠躬"],["X","转圈"],["Z","正面展示"],["P","定格动作拍照"],["X","拍照时隐藏人物"],["Alt+1–9","已购装备"],["F9 / 10","装备炮类"],["F7","恢复校园"]]
 	for j in 3:
 		var x=281+276*j
 		box(x,135,265,467,"193641")
@@ -351,11 +377,11 @@ func status(w,h):
 	var short=folded or g.naiwa.titan
 	var tall=50 if folded else 70
 	var pointer=ui.get_local_mouse_position() if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED else Vector2(-1,-1)
-	var name_color="ffc9a1" if u.active else MINT
+	var name_color=[MINT,"ffc9a1","ffcec2"][g.role]
 	box(24,24,296,tall,"214751" if Rect2(24,24,236,tall).has_point(pointer) else GLASS,14)
 	if not folded:
 		ui.draw_circle(Vector2(46,45),4,Color(name_color),true,-1,true)
-		text(("祖国人" if u.active else "奶蛙")+"    /    SDUT",58,50,14,name_color)
+		text(g.ROLE_NAMES[g.role]+"    /    SDUT",58,50,14,name_color)
 	text(title,41,57 if folded else 80,mini(22,int(212./maxi(1,title.length()))))
 	var y=31+folded_height()*.5
 	box(265,31,48,folded_height(),"365760" if fold_box().has_point(pointer) else "233f49",10)
@@ -397,6 +423,9 @@ func status(w,h):
 		var hint=["左键连发  ·  击破气球","左键散射  ·  击破气球","Shift  加速","空格上升  ·  Ctrl 下降","左键吸取  ·  再按抛出","","左键消除  ·  F7 还原","按住左键高速连发","右键开镜  ·  左键射击","左键发射  ·  F7 修复","左键连发  ·  右键齐射"][f.gear]
 		box(24,h-122,296,41,GLASS)
 		text(hint,40,h-95,16,MINT)
-	elif not u.active and f.gear<0:
+	elif g.role==g.Role.ATRI and f.gear<0:
+		box(24,h-122,296,41,GLASS)
+		text("U 挥手    I 鞠躬    X 转圈    Z 正面",40,h-95,16,"ffcec2")
+	elif g.role==g.Role.FROG and f.gear<0:
 		box(24,h-122,296,41,GLASS)
 		text("退格键  超级奶蛙      左键  "+("踢腿" if g.naiwa.kick_next else "挥拳"),40,h-95,16,GOLD)

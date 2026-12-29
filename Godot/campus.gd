@@ -1,8 +1,10 @@
 extends Node3D
 var lakeside=preload("res://lakeside.gd").new()
 var belt=preload("res://greenbelt.gd").new()
+var meadow=preload("res://meadow.gd").new()
 var grove=preload("res://grove.gd").new()
 var finishes=[]
+var surfaces=preload("res://surfaces.gd").new()
 var lamp_points=[]
 var static_nodes=[]
 var small_scenery=[]
@@ -49,6 +51,10 @@ var solids=StaticBody3D.new()
 var font=SystemFont.new()
 var player=CharacterBody3D.new()
 var naiwa=preload("res://naiwa.gd").new()
+var atri=preload("res://atri.gd").new()
+enum Role { FROG, HERO, ATRI }
+const ROLE_NAMES = ["奶蛙","祖国人","亚托莉"]
+var role = Role.FROG
 var cam=Camera3D.new()
 var yaw=0.0
 var pitch=0.09
@@ -100,11 +106,27 @@ func oval(x,y,z,w,h,d,c,k=1):
 	paving_piece(x,z,w,d,y+h*.5,0.,true)
 	part(Vector3(x,y,z),Vector3(w,h,d),c,0.0,k)
 
+const SHRUBS=["476636","557745","447545","435f37","507441","507842","517040","537447","578442","598644","5a904e","5b8146","61863e","619046","638048","708742","70934a","639049","4d6e41","506638","487347","4f7a43","447349","6d9347","517440","57713a","799847","548041","87a64b","335e42","55633e","3f6336","617f42","455c33","5c7337","466539"]
+const BLOSSOMS=["e85d53","ffd96a","f59970","fff1dc","e98c52","ffeabe","cf5956","c95776","e77143","ef6a51","efe0c0","f2b6c2","f49496","f4dcb8","fa989b","ffc852","b6464d","e4aa53","ac1935","ea4756","c82948","f8b168","e9b8b5","bd5a71","faf2da","b74b61","f3b7c4","fff0eb"]
+var garden_mats=[]
+var water_mesh
+var water_simple
+var water_mirror
+var road_surface
+var wet_glaze
 func flush():
 	for id in batches:
 		var kind=int(id.right(1))
 		var m
 		if kind==0: m=BoxMesh.new()
+		elif kind==6:
+			m=PlaneMesh.new()
+			m.size=Vector2.ONE
+			m.subdivide_width=1
+			m.subdivide_depth=1
+			for i in batches[id].size():
+				var p=batches[id][i].origin
+				batches[id][i].origin.y=surface_lift(p)-.008
 		elif kind in [4,5]:
 			m=TorusMesh.new()
 			m.outer_radius=0.5
@@ -135,7 +157,17 @@ func flush():
 			mat.roughness=.27
 			mat.metallic=.13
 		if key in ["fff2bf","ffed92","ffd59a","f7e7bd"]: light_mats.append(mat)
-		if key in ["7b9e54",WALL,STONE,"ca9180","c38f86","ce9a85","b77865","b67a64","975949","245465","e3c4a6","ead7bd",WALK,ROAD,"75a45e",BRICK,"a65542","d6b598","ab6e5b","b57252",WATER,GLASS,"ac7248","a36038","ab7850","ad6b42","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:
+		if kind==6:m.material=meadow.litter
+		elif (kind==2 and (key in SHRUBS or key in BLOSSOMS)) or (kind==0 and key in ["476636","799847","557745","638048","729342","486839","577c40"]):
+			var bush=ShaderMaterial.new()
+			bush.shader=preload("res://garden.gdshader")
+			bush.set_shader_parameter("tone",Color(key))
+			bush.set_shader_parameter("blooms",key in BLOSSOMS)
+			bush.set_shader_parameter("spray",preload("res://art/surfaces/spray.png"))
+			bush.set_shader_parameter("grain",grove.shader_mat.get_shader_parameter("clusters"))
+			garden_mats.append(bush)
+			m.material=bush
+		elif key in ["c89955","9c927d","847d70","797970","cfc9b8","938f86","9d6550","a45d48","985644","284051","2e5162","cb9954","87a255","aba79e","7b9e54",WALL,STONE,"ca9180","c38f86","ce9a85","b77865","b67a64","975949","245465","e3c4a6","ead7bd",WALK,ROAD,"75a45e",BRICK,"a65542","d6b598","ab6e5b","b57252",WATER,GLASS,"ac7248","a36038","ab7850","ad6b42","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:
 			var finish=ShaderMaterial.new()
 			finish.shader=surface
 			finish.set_shader_parameter("tone",Color(key))
@@ -144,15 +176,35 @@ func flush():
 			if key in ["ac7248","a36038","ab7850","ad6b42"]: mode=6
 			if key==WALK: mode=0
 			if key==ROAD: mode=1
-			if key in ["75a45e","7b9e54"]: mode=2
+			if key in ["75a45e","7b9e54","87a255"]: mode=2
 			if key==WATER: mode=4
 			if key in [STONE,WALL,"b77865","ab6e5b","ca9180","c38f86","ce9a85","b67a64","e3c4a6","ead7bd","5c646d","4a535c","69727c","79848b","d9dbd4","e6decc","d2bda2","dbc4a6","d7c6a9","e7ddcd","c4b298","d5c7b3","bba78d","ccbaa8","c2b8ac","ece3d8","c7bba4","be9980","d5ad90","d2bea2","ceae93","c1bcb2","d7c3ab","d8cab6","d6cbbb"]:mode=7
-			if key in [GLASS,"245465"]:
+			if key=="c89955":mode=11
+			if key in ["9c927d","847d70","797970"]:mode=12
+			if key in ["cfc9b8","cb9954"]:mode=8
+			if key in ["938f86","aba79e","5c646d","4a535c","69727c","79848b"]:mode=9
+			if key in ["ca9180","c38f86","ce9a85","b67a64","ab6e5b","975949"]:mode=10
+			if key in [GLASS,"245465","284051","2e5162"]:
 				mode=5
 				finish.set_shader_parameter("blue_glass",key=="245465")
 				window_mats.append(finish)
+			surfaces.apply(finish,mode)
 			finish.set_shader_parameter("mode",mode)
 			m.material=finish
+			if key==ROAD:
+				road_surface=finish
+				wet_glaze=ShaderMaterial.new()
+				wet_glaze.shader=preload("res://rainfilm.gdshader")
+				wet_glaze.render_priority=-112
+				wet_glaze.set_shader_parameter("grain",grove.shader_mat.get_shader_parameter("clusters"))
+			if key==WATER:
+				water_mesh=m
+				water_simple=finish
+				water_mirror=ShaderMaterial.new()
+				water_mirror.shader=preload("res://lake.gdshader")
+				water_mirror.render_priority=-114
+				water_mirror.set_shader_parameter("ripples",grove.shader_mat.get_shader_parameter("clusters"))
+				m.material=water_mirror
 		else: m.material=mat
 		# Keep large geometry visible, cull street furniture by district.
 		var cells={}
@@ -190,10 +242,13 @@ func flush():
 				var tr=cells[cell][i]
 				mm.set_instance_transform(i,tr)
 				festival.register(mm,i,tr)
-				if not festival.index.has(tr):festival.breach.add(tr,mm,i)
+				if kind!=6 and not festival.index.has(tr):festival.breach.add(tr,mm,i)
 			var mi=MultiMeshInstance3D.new()
 			mi.multimesh=mm
-			if cell.y==1 and key!="fff2bf":
+			if kind==6:
+				mi.visibility_range_end=214.
+				mi.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			elif cell.y==1 and key!="fff2bf":
 				small_scenery.append(mi)
 				mi.visibility_range_end=SCENERY_RANGE
 				mi.visibility_range_end_margin=14
@@ -252,7 +307,7 @@ func lamp(x,z):
 func avenue(x,z,length,vertical):
 	for k in [-1,1]:
 		var off=k*7.73
-		box(x+(off if vertical else 0),.044,z+(0 if vertical else off),.1 if vertical else length,.009,length if vertical else .1,"e8e1d0")
+		box(x+(off if vertical else 0),.044,z+(0 if vertical else off),.1 if vertical else length,.009,length if vertical else .1,"cfc9b8")
 		for j in range(4,length,28):
 			var at=j-length*.5
 			var xx=x+(k*7.27 if vertical else at)
@@ -263,7 +318,23 @@ func avenue(x,z,length,vertical):
 	var d=length if vertical else 16
 	box(x,0.018,z,w,0.04,d,ROAD)
 	for side in [-1,1]:
-		box(x+(10*side if vertical else 0),0.02,z,4 if vertical else w,0.04,d if vertical else 4,WALK)
+		box(x+(10*side if vertical else 0),.029,z+(0 if vertical else 10*side),4 if vertical else w,.058,d if vertical else 4,WALK)
+		# Leave the crossing aprons level. Trim follows both road axes.
+		var cuts=[-1073,-844,-676,-502,-410,-112,96] if vertical else [-513,-382,-193,-167,0,187,503,710,1248]
+		if not vertical and z==-112:
+			# The reflecting pool interrupts this road at the library axis.
+			cuts=[-513,-382,-193,-167,-91,-62,-32,0,32,62,91,187,503,710,1248]
+		var start=(z if vertical else x)-length*.5
+		var end=start+length
+		for joint in cuts+[end+16]:
+			var tail=minf(end,joint-16.)
+			if tail>start:
+				var mid=(start+tail)*.5
+				for band in [[8.085,.19,.113,"938f86"],[11.93,.14,.085,"aba79e"],[9.24,.32,.067,"c89955"]]:
+					var off=band[0]*side
+					var span=tail-start
+					box(x+off if vertical else mid,band[2]*.5,mid if vertical else z+off,band[1] if vertical else span,band[2],span if vertical else band[1],band[3])
+			start=maxf(start,joint+16.)
 		for i in range(0,length,10):
 			var u=i-length*0.5+5
 			var tx=x+(14*side if vertical else u)
@@ -281,7 +352,7 @@ func avenue(x,z,length,vertical):
 			else: tree(tx,tz,randf_range(6,10))
 	for i in range(0,length,12):
 		var u=i-length*0.5
-		box(x+(0 if vertical else u),0.042,z+(u if vertical else 0),0.18 if vertical else 4,0.012,4 if vertical else 0.18,"f5e6b0")
+		box(x+(0 if vertical else u),0.042,z+(u if vertical else 0),0.18 if vertical else 4,0.012,4 if vertical else 0.18,"cb9954")
 
 # All components of a rotated block use the same frame, including box collisions.
 var facade_yaw=0.
@@ -424,9 +495,80 @@ func building(x,z,w,d,f,c=WALL,base=0.0):
 		if d>18:
 			for k in range(3,int(d),5):
 				box(x+side*w/2.0,base+h/2,z-d/2+k,0.72,h,0.72,c)
-	box(x,base+2,z+d/2,6.2,4,0.62,DARK)
+	box(x,base+2,z+d/2,6.2,4,.62,"2e5162")
+	for i in [-3,-1.5,0.,1.5,3.]:
+		box(x+i,base+1.98,z+d*.5+.35,.085,3.96,.12,IRON)
+	box(x,base+3.12,z+d*.5+.35,6.2,.1,.11,IRON)
+	for s in [-1,1]:
+		box(x+s*.23,base+1.34,z+d*.5+.458,.053,.72,.068,"aeb0ac")
+		box(x+s*(w*.5-.48),base+h*.5,z+d*.5+.28,.13,h,.16,"aeb0ac")
+		for i in range(1,f,2):
+			box(x+s*(w*.5-.48),base+i*3.7,z+d*.5+.28,.185,.11,.21,"69727c")
 	box(x,base+4.05,z+d/2+1.2,8.4,0.42,3.2,WALL)
 	box(x,base+4.32,z+d/2+1.2,8.7,0.12,3.45,"4a535c")
+	box(x,base+3.8,z+d*.5+2.65,8.31,.13,.28,"69727c")
+
+# Brick walk along the north rim. Each span is a chord of the shore,
+# with an open pedestrian bay and a pale stone archivolt.
+func reading_pool():
+	var brick="a65542"
+	var limestone="d7c6a9"
+	for side in [-1,1]:
+		for i in 39:
+			var a=side*(i+.5)*.04
+			var s=sin(a)
+			var c=cos(a)
+			box(s*97.3,.071+i%2*.0015,c*97.3-146,4.36,.111,16.6,WALK,a)
+			for radius in [89.23,91.5,101.6]:
+				box(s*radius,.129,c*radius-146,radius*.041,.018,.25,"938f86",a)
+			if i%2==1 and i>=3 and i<32:
+				oval(s*90.1,.61,c*90.1-146,.44,.97,.44,"aba79e",3)
+				oval(s*90.1,1.12,c*90.1-146,.46,.08,.46,"e6decc",3)
+				oval(s*90.1,.962,c*90.1-146,.446,.081,.446,"4a535c",3)
+		var prev=Vector2.ZERO
+		for i in 11:
+			var angle=.119+i*.067
+			var at=Vector2(side*102.1*sin(angle),-95.-64.35*cos(angle))
+			var yaw=-atan2(side*64.35*sin(angle),102.1*cos(angle))
+			var w=1.21 if i==0 or i==10 else .89
+			box(at.x,1.42,at.y,w,2.84,3.45,brick,yaw,true)
+			for y in [.31,2.55,2.87]:
+				box(at.x,y,at.y,w+.16,.2,3.68,limestone,yaw)
+			if i>0:
+				var center=(at+prev)*.5
+				var span=at.distance_to(prev)
+				var tangent=(at-prev).normalized()*side
+				var direction=-tangent.angle()
+				var radius=(span-.88)*.5
+				var spring=2.76
+				var cap=6.05
+				box(center.x,.041,center.y,span+.35,.08,5.03,WALK,direction)
+				box(center.x,cap+.22,center.y,span+.24,.55,3.56,brick,direction)
+				box(center.x,cap+.58,center.y,span+.29,.23,3.98,limestone,direction)
+				box(center.x,cap+.75,center.y,span+.28,.14,3.86,"aba79e",direction)
+				for j in 16:
+					var t=span*((j+.5)/16.-.5)
+					var v=center+tangent*t
+					var y0=spring+sqrt(maxf(.0,radius*radius-t*t))
+					box(v.x,(cap+y0)*.5,v.y,span/16.+.042,cap-y0+.115,3.45,brick,direction)
+				for j in 14:
+					var a=(j+.5)*PI/14.
+					var v=center+tangent*(radius*cos(a))
+					var point=Vector3(v.x,spring+radius*sin(a),v.y)
+					var basis=Basis(Vector3.UP,direction)*Basis(Vector3.BACK,a-PI*.5)
+					var scale=Vector3((radius+.32)*PI/14.,.39,3.59)
+					batches[limestone+"0"].append(Transform3D(basis.scaled_local(scale),point))
+				var keystone=center+Vector2(-tangent.y,tangent.x)*1.826
+				box(keystone.x,spring+radius+.11,keystone.y,.47,.63,.29,"ead7bd",direction)
+			prev=at
+	# The north library entrance faces across the water.
+	box(0,4.26,-29.,16.3,.66,10.7,limestone)
+	box(0,4.68,-29.,16.6,.18,10.91,"69727c")
+	for s in [-1,1]:
+		box(7.57*s,2.12,-33.4,.76,4.18,1.47,limestone,0,true)
+		box(7.57*s,.37,-33.4,.91,.74,1.64,"938f86")
+	for i in range(-6,7,2):
+		box(i,1.95,-24.64,.11,3.9,.23,"69727c")
 
 func library():
 	# Curved south facade with a recessed atrium and stepped north receding terraces (退台).
@@ -439,9 +581,14 @@ func library():
 			var z=cs*131-146
 			box(x,13,z,5.8,26,30,GLASS,a,true)
 			for j in 6:
-				box(sn*145,2+j*4.6,cs*145-146,6.26,0.6,3.1,WALL,a)
-			for b in [-0.011,0.011]:
-				box(sin(a+b)*146,13,cos(a+b)*146-146,0.55,26,1.9,WALL,a)
+				var level=2+j*4.6
+				box(sn*145.22,level,cs*145.22-146,6.26,.59,3.17,WALL,a)
+				box(sn*146.68,level-.32,cs*146.68-146,6.28,.1,.33,"69727c",a)
+				if j<5:box(sn*146.1,level+3.45,cs*146.1-146,6.16,.14,.24,INK,a)
+			for b in [-.014,0.,.014]:
+				var t=a+b
+				box(sin(t)*146.27,13,cos(t)*146.27-146,.315,26,1.83,WALL,t)
+				box(sin(t)*146.12,13,cos(t)*146.12-146,.54,26,.28,"c7bba4",t)
 			box(x,26.4,z,6.35,1.1,32,WALL,a)
 			# Architectural dark slate roof deck & crisp parapet cap
 			box(x,27.08,z,6.0,0.34,28.5,"4a535c",a)
@@ -459,10 +606,20 @@ func library():
 			# North terraces have their own sills, recessed glazing and stone piers.
 			for level in 5:
 				var r=104.4 if level<3 else 108.6
-				box(sn*r,1.1+level*4.24,cs*r-146,5.35,.78,.8,WALL,a)
+				var h=1.1+level*4.24
+				box(sn*r,h,cs*r-146,5.35,.85,1.17,WALL,a)
+				box(sn*(r-.62),h-.38,cs*(r-.62)-146,5.45,.128,.31,"aba79e",a)
+				box(sn*r,h+2.78,cs*r-146,5.18,.13,.69,"69727c",a)
+				for k in [-1,1]:
+					var angle=a+.014*k
+					box(sin(angle)*r,h+2.07,cos(angle)*r-146,.154,3.46,.65,"d7c6a9",angle)
 			for r in [104.5,108.7,115.5]:
 				var height=14 if r<106 else (21 if r<110 else 26)
 				box(sn*r,height*.5,cs*r-146,.53,height,1.1,STONE,a)
+			for r in [105.1,109.5]:
+				var y=14.85 if r<106 else 21.95
+				box(sn*r,y,cs*r-146,5.07,.093,.105,"69727c",a)
+				for k in [-.011,.011]:box(sin(a+k)*r,y-.382,cos(a+k)*r-146,.082,.85,.108,"69727c",a+k)
 			if i in [10,11,12]:
 				# Projecting glass bays, framed on three sides.
 				box(sn*147,18.2,cs*147-146,6.3,18.8,2.4,"245465",a)
@@ -479,6 +636,11 @@ func library():
 				var end=a+side*.021
 				for span in [[131,31,27],[112,8,21],[106,5,14]]:
 					box(sin(end)*span[0],span[2]*.5,cos(end)*span[0]-146,1.1,span[2],span[1],WALL,end)
+				var normal=end+side*PI*.5
+				for line_id in 2:
+					var label=sign3(["厚 德   博 学","笃 行   至 善"][line_id],sin(end)*131.+sin(normal)*.697,23.2-3.74*line_id,cos(end)*131.-146+cos(normal)*.697,1.67,"a43829")
+					label.rotation.y=normal
+					label.visibility_range_end=230.
 				for r in [119,122,125,137,140,143]:
 					for y in [5.,13.,21.]:
 						box(sin(end)*r+side*.58*cos(end),y,cos(end)*r-146-side*.58*sin(end),.22,5.7,.84,GLASS,end)
@@ -492,11 +654,17 @@ func library():
 	box(0,20.25,-15,24,.65,22,WALL)
 	box(0,20.66,-15,20,.24,15,GLASS)
 	for side in [-1,1]:
-		box(10*side,25.48,-19,1.28,10.25,4.1,WALL)
-		box(10*side,30.11,-19,3.2,.86,4.6,STONE)
+		box(4.45*side,25.48,-19,1.36,10.25,4.1,WALL)
+		box(4.45*side,30.11,-19,3.1,.75,4.6,STONE)
 		for y in [6,11,16]:
 			box(11.7*side,y,-3,.55,1.,1.8,STONE)
 	box(0,30.32,-19,27.5,.46,4.4,STONE)
+	box(0,30.82,-16.38,29.,.73,.38,WALL)
+	for j in range(-11,12):
+		box(j,4.71,-1.3,.07,.22,4.61,"69727c")
+	for side in [-1,1]:
+		box(9.67*side,2.32,-.9,.41,4.72,2.03,WALL)
+		box(9.67*side,.36,-.9,.62,.72,2.31,"69727c")
 	box(0,5,-2,20,0.55,6,WALL)
 	box(0,5.32,-2,20.3,0.16,6.2,"4a535c")
 	for i in range(-8,9,2): box(i,2.4,-2.8,0.12,4.8,0.3,WALL)
@@ -523,6 +691,7 @@ func library():
 	oval(0,0.034,-95,208,0.08,129,STONE)
 	oval(0,0.042,-95,202,0.08,124,WALK)
 	oval(0,0.052,-95,193,0.08,116,WATER)
+	reading_pool()
 	oval(0,0.086,-80,96,0.055,78,STONE)
 	oval(0,0.098,-80,92,0.06,74,WALK)
 	# Ornamental radial granite paving medallion & lawn rings on the north island
@@ -570,6 +739,43 @@ func library():
 	oval(0,16,-764,159,1.6,94,WALL)
 	oval(0,16.9,-764,161,0.35,96,"4a535c")
 
+# Stone infill panels project past the window plane on all four elevations.
+func hongyuan_wing(x,s,c):
+	for inner in [false,true]:
+		var w=18. if inner else 34.5
+		var d=40. if inner else 33.
+		var floors=8 if inner else 7
+		var h=28.3 if inner else 26.75
+		var cx=x+s*(18. if inner else 44.25)
+		var bays=4 if inner else 8
+		var step=w/bays
+		box(cx,h*.5,26,w,h,d,c,0,true)
+		box(cx,h+.11,26,w+.45,.27,d+.5,"975949")
+		box(cx,h+.27,26,w-.62,.14,d-.65,"4a535c")
+		for dir in [-1,1]:
+			var z=26+dir*d*.5
+			box(cx,.56,z,w,1.12,.43,"69727c")
+			for j in bays:
+				var xx=cx+(j+.5-bays*.5)*step
+				for f in floors:
+					var y=(f+.5)*h/floors+.13
+					box(xx,y,z,3.06,1.96,.16,"284051")
+					box(xx,y-.99,z+.17*dir,3.19,.11,.43,"975949")
+					box(xx,y+.99,z+.16*dir,3.27,.19,.44,c)
+					box(xx,y,z+.11*dir,.088,1.95,.11,INK)
+					box(xx,y+.46,z+.11*dir,3.09,.084,.13,INK)
+			for j in range(0,bays+1,2):
+				box(cx+(j-bays*.5)*step,h*.5,z,.27,h,.58,c)
+		for side in [-1,1]:
+			if not inner and side!=s:continue
+			var edge=cx+side*w*.5
+			for j in (2 if inner else 4):
+				var z=16.+6.62*j
+				for f in floors:
+					var y=(f+.5)*h/floors+.13
+					box(edge,y,z,.16,1.85,2.32,"284051")
+					box(edge+.14*side,y-.96,z,.49,.11,2.46,c)
+
 func south():
 	var x=710
 	var pink="ca9180"
@@ -600,11 +806,7 @@ func south():
 			if j>44:
 				oval(x+s*j,.79,307,9.9,1.82,3.7,"476636",2)
 				grove.plant(x+s*j,303,7.3+sin(j)*1.8,j%7)
-		building(x+36*s,26,51,33,7,hstone)
-		building(x+18*s,26,18,40,9,hstone)
-		oval(x+10*s,12,48,3.6,24,3.6,hstone)
-		oval(x+10*s,0.9,48,4.6,1.8,4.6,STONE)
-		oval(x+10*s,24.2,48,4.5,1.2,4.5,STONE)
+		hongyuan_wing(x,s,hstone)
 		for i in range(7): box(x+s*(i+1)*2,0.083,327,1.1,0.02,5,"f8f1dc")
 		for j in range(5):
 			oval(x+s*6,0.54,301+4*j,0.34,1.04,0.34,"343b43",3)
@@ -614,7 +816,7 @@ func south():
 		var u=i*2.
 		var arc=308.55+u*u*.0046
 		var angle=-atan(.0092*u)
-		box(x+u,15.4,arc,2.09,3.4,4.65,"ce9a85",angle)
+		box(x+u,15.4,arc,2.09,3.4,4.65,"b67a64",angle)
 		for y in [13.72,17.12]:
 			box(x+u,y,arc,2.12,.36,5.14,"975949",angle)
 		for y in [14.06,16.79]:
@@ -622,39 +824,52 @@ func south():
 		box(x+u,15.4,arc+2.34,.038,2.6,.055,"975949",angle)
 	for i in 6:
 		var u=(i-2.5)*5.2
-		sign3("山东理工大学"[i],x+u,15.4,311.03+u*u*.0046,2.06,GOLD).rotation.y=-atan(.0092*u)
+		var letter=sign3("山东理工大学"[i],x+u,15.4,311.09+u*u*.0046,2.18,"ffde83")
+		letter.rotation.y=-atan(.0092*u)
+		letter.outline_size=5
+		letter.outline_modulate=Color("663c2e")
+		letter.visibility_range_end=280.
 	for side in [-1,1]:
 		var tx=x+side*22.67
 		box(tx,7.12,310,.3,11,5.8,GLASS)
 		for y in range(2,13,2):box(tx, y,310,.53,.15,6.,DARK)
 		box(x+26*side,7.23,313.91,3.3,10.45,.24,"ce9a85")
 		for y in range(3,13,2):box(x+26*side,y,314.04,3.31,.056,.06,"975949")
-	# Recessed entrance, stone portal and roof loggia above Hongyuan's central bay.
-	box(x,20,22,22,26,26,hstone,0,true)
-	box(x,19.5,35.32,19.5,24.5,0.5,GLASS)
-	for j in range(-8,9,2):
-		box(x+j,19.5,35.65,0.22,24.6,0.32,"5c646d")
-	for y in [9,13,17,21,25,29]:
-		box(x,y,35.7,19.8,0.28,0.4,STONE)
-	# Upper stepped administrative crown with dark slate hipped roof feel
-	box(x,36,26,52,6.2,29,hstone,0,true)
-	box(x,36,40.6,44,4.1,0.45,GLASS)
-	box(x,39.4,26,58,0.95,35,WALL)
-	box(x,40.25,26,56,0.9,33,"4a535c")
-	box(x,41.1,26,46,0.85,24,"5c646d")
-	box(x,41.9,26,36,0.7,16,"4a535c")
-	for i in range(-8,9):
-		box(x+2.5*i,36,41.04,.55,4.55,1.02,hstone)
-		if i%2==0:box(x+2.*i,43.48,33,.6,2.58,.7,hstone)
-	box(x,44.88,26,36,.46,16,hstone)
+	# Upper bridge above a real opening, with the glazed gallery set well back.
+	box(x,24.7,23,18.2,6.4,20,"284051",0,true)
+	for z in [12.9,33.1]:
+		for j in range(-8,9,2):box(x+j,24.7,z,.103,6.43,.16,INK)
+		box(x,24.7,z,18.22,.17,.16,INK)
+	for y in [21.2,28.2]:box(x,y,23,18.4,.61,20.8,hstone)
+	box(x,34.36,26,50,12.4,39,hstone,0,true)
+	for face in [-1,1]:
+		var z=26+face*19.5
+		for j in range(-5,6):
+			var xx=x+j*4.24
+			box(xx,30.5,z,3.25,1.79,.14,"284051")
+			box(xx,36.,z,3.22,5.71,.15,"284051")
+			box(xx,36.,z+face*.13,3.35,.16,.22,"975949")
+			for k in [-1,1]:
+				box(xx+k*1.62,36.,z+face*.13,.19,5.89,.41,hstone)
+				box(xx+k*.55,36.,z+face*.1,.076,5.71,.12,INK)
+		box(x,40.45,z,50.11,.39,.78,"975949")
+	# Recessed roof terrace, open colonnade and continuous coping.
+	box(x,40.62,26,49.8,.26,38.7,"4a535c")
+	box(x,42.,24.,38,2.7,22.5,"284051")
+	for j in range(-5,6):
+		for z in [10.,41.]:
+			box(x+4.2*j,42.,z,.63,3.05,.84,hstone)
+	box(x,44.03,26,43.7,2.12,32.9,hstone)
+	box(x,45.16,26,43.95,.21,33.2,"975949")
+	box(x,45.29,26,42.75,.14,32.,"4a535c")
 	for side in [-1,1]:
-		box(x+side*9.61,18.91,46.59,1.96,28.4,1.6,"d6b598")
-		box(x+side*9.61,18.9,46.19,1.72,28.3,2.8,hstone)
-		for y in range(6,32,3):
-			box(x+side*9.61,y,47.61,1.74,.06,.07,"975949")
-	box(x,32.51,46.23,21.23,1.46,2.96,hstone)
-	box(x,32.51,40.52,18,1.46,9.06,STONE)
-	
+		box(x+side*9.65,14.25,46.26,1.9,28.5,2.1,hstone)
+		for y in range(6,28,4):
+			box(x+side*9.65,y,47.35,1.95,.048,.11,"975949")
+	box(x,28.31,46.12,21.23,1.1,2.51,hstone)
+	box(x,8.09,25.,18.2,3.8,39.,hstone,0,true)
+	box(x,10.05,25.,18.38,.19,39.4,"69727c")
+
 	oval(x,1.6,143,17,4.3,5,"54545a",2)
 	block(x,1.6,143,15,3,4)
 	sign3("山东理工大学",x,1.7,145.55,1.65,GOLD)
@@ -815,11 +1030,9 @@ func sports():
 			z=-609.-sin(bank_index*.7)*3.
 			bank_index+=1
 		tree(x,z,randf_range(6,11))
-	for i in 150:
-		var xx=randf_range(433,564)
-		var zz=randf_range(-602,-500)
-		var len_wave=randf_range(1,6)
-		if wet(Vector3(xx,0,zz)):oval(xx,.099,zz,len_wave,.013,.082,"629193",3)
+	# The old wave markers used three draws each. Retain the random sequence
+	# used by buildings and trees generated later in the same scene.
+	for i in 450:randf()
 	box(506,0.11,-444,9,0.2,70,"ab7850")
 	for i in 15:
 		for s in [-1,1]: oval(506+s*4.4,0.59,-414-i*4,0.31,1.2,0.31,"795743",3)
@@ -882,6 +1095,7 @@ func campus():
 	flush()
 	belt.build(self)
 	grove.bake(self)
+	meadow.build(self)
 	festival.index.clear()
 
 
@@ -913,6 +1127,7 @@ func mascot():
 	player.add_child(body)
 	body.position.y=0.91
 	player.add_child(naiwa)
+	player.add_child(atri)
 
 var guardian=preload("res://guardian.gd").new()
 var festival=preload("res://festival.gd").new()
@@ -922,7 +1137,7 @@ func _exit_tree():
 	shop.save()
 
 func _ready():
-	get_window().title="稷下漫步 · 奶蛙与祖国人    V1.7 校园时光"
+	get_window().title="稷下漫步    V2.1  ·  亚托莉与光影校园"
 	surface=preload("res://finish.gdshader")
 	seed(513)
 	font.font_names=PackedStringArray(["Microsoft YaHei UI","Microsoft YaHei","SimHei"])
@@ -957,7 +1172,52 @@ func _ready():
 	zoom=4.46
 	pitch=.054
 	deck.setup(self)
-	if not qa:message("F1  设置与角色选择     ·     F6  折叠状态栏     ·     Esc  释放鼠标")
+	if not qa:
+		select_role(deck.preferred_role)
+		message("F1  角色选择     ·     ~  快速换人     ·     F6  折叠状态栏")
+
+func select_role(next:int):
+	if next==role or next<0 or next>=ROLE_NAMES.size():return
+	guardian.remember_ground()
+	if riding:mount(false)
+	if seated:stand()
+	naiwa.end_form(self)
+	naiwa.cancel()
+	naiwa.reset_attack()
+	for limb in naiwa.view_limbs:limb.hide()
+	festival.clear()
+	shop.reset()
+	guardian.reset_motion()
+	player.velocity=Vector3.ZERO
+	carried.hide()
+	tray_time=0.
+	role=next
+	guardian.active=role==Role.HERO
+	if not guardian.active and wet(player.position):
+		player.position=guardian.dry_spot+Vector3.UP*.14 if guardian.dry_valid else SPAWNS[9]+Vector3.UP*.35
+	naiwa.position=Vector3.ZERO
+	naiwa.rotation.y=yaw
+	naiwa.animator.active=role==Role.FROG and not deck.opened
+	guardian.front=guardian.active and not first_person and indoor=="" and player.is_on_floor()
+	guardian.facing=yaw+(PI if guardian.front else 0.)
+	if role==Role.ATRI:atri.load_model()
+	atri.reset(yaw,role==Role.ATRI and not first_person and indoor=="")
+	var actor=[naiwa,guardian,atri][role]
+	if carried.get_parent()!=actor:carried.reparent(actor,false)
+	carried.position=Vector3(0,1.047,-.382) if role==Role.ATRI else Vector3(0,.96,-.72)
+	carried.scale=Vector3(.4,.39,.41) if role==Role.ATRI else Vector3(.76,.78,.69)
+	festival.pack.scale=Vector3.ONE*(.67 if role==Role.ATRI else 1.)
+	festival.pack.position.y=.18 if role==Role.ATRI else 0.
+	if rotor.size()==3:
+		rotor[2].scale=Vector3(1.04,.74,.74) if role==Role.ATRI else Vector3(1.35,1.,1.)
+		rotor[2].position.y=.545 if role==Role.ATRI else .679
+	first_view_visible(not first_person)
+	if indoor=="":
+		cam.fov=66.
+		zoom=[4.46,3.42,2.34][role]
+		pitch=.037 if role==Role.ATRI else .08
+	message(["奶蛙    ·    退格键 超级奶蛙    左键 拳脚","祖国人    ·    退格键 极限模式    X 飞行    左键 镭射","亚托莉    ·    U 挥手    I 鞠躬    X 转圈    Z 正面"][role])
+	if not qa:deck.save()
 
 func warp(i):
 	reset_modes()
@@ -971,6 +1231,7 @@ func warp(i):
 	yaw=PI if i in [10,13] else 0.0
 	naiwa.rotation.y=yaw
 	guardian.facing=yaw
+	if role==Role.ATRI:atri.reset(yaw)
 	guardian.dry_spot=player.position
 	guardian.dry_valid=true
 	pitch=-0.034 if i in [1,9,12,13] else (0.069 if i==10 else 0.125)
@@ -1007,8 +1268,13 @@ func _input(e):
 						break
 				return
 			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
-		if e.button_index==MOUSE_BUTTON_WHEEL_UP: zoom=max(3.0,zoom-1)
-		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN: zoom=min(28.0,zoom+1)
+		if e.button_index==MOUSE_BUTTON_WHEEL_UP:
+			if role==Role.ATRI and festival.gear not in [2,3]:
+				zoom=maxf(1.53,zoom-(.42 if zoom<=4. else 1.))
+			else:zoom=max(3.0,zoom-1)
+		if e.button_index==MOUSE_BUTTON_WHEEL_DOWN:
+			var inc=.42 if role==Role.ATRI and zoom<3.7 and festival.gear not in [2,3] else 1.
+			zoom=minf(28.0,zoom+inc)
 	if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not overview:
 		yaw-=e.relative.x*(.00084 if festival.scoped else .003)*[.65,1.,1.45][deck.sensitivity]
 		pitch=clamp(pitch+e.relative.y*(.00084 if festival.scoped else .003)*[.65,1.,1.45][deck.sensitivity],-1.36 if first_person else -1.22,1.42 if first_person else 1.25)
@@ -1017,7 +1283,8 @@ func wet(p):
 	if lakeside.dry(Vector2(p.x,p.z)):return false
 	if absf(p.x-403.)<2.77 and absf(p.z+570.)<62.:return false
 	if absf(p.x-710.)<2.2 and absf(p.z+80.)<24.:return false
-	if abs(p.x)>7.45 and Vector2(p.x/96.5,(p.z+95)/58).length()<1 and Vector2(p.x/46,(p.z+80)/37).length()>1: return true
+	if abs(p.x)>7.45 and Vector2(p.x/96.5,(p.z+95)/58).length()<1 and Vector2(p.x/46,(p.z+80)/37).length()>1:
+		return Vector2(p.x,p.z+146.).length()<89.
 	if abs(p.x-506)<4.45 and p.z> -479: return false
 	for v in water_zones:
 		if Vector2((p.x-v[0])/v[2],(p.z-v[1])/v[3]).length()<1: return true
@@ -1069,20 +1336,22 @@ func _physics_process(dt):
 
 func _process(_dt):
 	if deck.opened:return
-	naiwa.animator.active=not shop.opened and not guardian.active
+	naiwa.animator.active=not shop.opened and role==Role.FROG
 	if naiwa.laugh_voice.stream_paused!=shop.opened:naiwa.laugh_voice.stream_paused=shop.opened
 	if shop.opened:
 		ui.queue_redraw()
 		if qa:preview_step()
 		return
-	if not guardian.active:naiwa.combat_step(self,_dt)
+	if role==Role.FROG:naiwa.combat_step(self,_dt)
 	shop.tick(_dt)
 	festival.tick(_dt)
 	frame_time+=_dt
 	world_step(_dt)
-	if not guardian.active:
+	if role==Role.FROG:
 		naiwa.perform(self,_dt)
 		naiwa.eye_attack(self)
+	elif role==Role.ATRI:
+		atri.step(self,_dt)
 	if photomode:
 		photo_step(_dt)
 		ui.queue_redraw()
@@ -1108,7 +1377,10 @@ func _process(_dt):
 		cam.environment.fog_enabled=indoor==""
 		cam.projection=Camera3D.PROJECTION_PERSPECTIVE
 		var pivot=pos+Vector3.UP*(1.61 if riding else (.704 if seated else (1.63 if indoor!="" else 1.85)))
-		if naiwa.facing and not guardian.active and not first_person:
+		if role==Role.ATRI and not first_person and not riding and not seated and festival.gear not in [2,3]:
+			pivot.y=pos.y+lerpf(.88,1.42,clampf((zoom-2.3)/3.5,0.,1.))
+			if zoom<2.25:pivot.y+=.19*(2.25-zoom)
+		elif naiwa.facing and role==Role.FROG and not first_person:
 			pivot.y=pos.y+lerpf(1.065,1.64,clampf((zoom-3.0)/4.2,0.,1.))
 		elif zoom<5. and not first_person and not riding and not seated:
 			pivot.y=pos.y+lerpf(1.08,1.85,(zoom-3.)/2.)
@@ -1189,6 +1461,10 @@ func bench(x,z):
 	for s in [-1,1]:
 		box(x+s,0.26,z+0.24,0.12,0.52,0.44,DARK)
 		box(x+s,0.73,z,0.11,0.8,0.1,DARK)
+		box(x+s,.05,z+.24,.24,.082,.6,STEEL)
+		box(x+s,.663,z+.44,.073,.321,.072,STEEL)
+		box(x+s,.844,z+.23,.078,.058,.52,STEEL)
+		for k in 3:box(x+s,.78+.16*k,z+.059,.045,.044,.028,"aeb0ac")
 	block(x,0.44,z+0.2,2.7,0.88,0.5)
 	festival.current=null
 
@@ -1484,8 +1760,7 @@ func residences():
 					for j in [6,14,22,30]:
 						var xx=x+side*j
 						var y=3.45*f+1.82
-						box(xx,y,z+9.12,1.03,0.67,0.52,"dfd9c8")
-						box(xx,y,z+9.39,0.64,0.5,0.03,"92a0a0")
+						condenser(xx,y,z+9.12,1)
 						if (j+f+number)%3==0:
 							box(xx+1.45,y+0.01,z+8.28,1.62,2.06,0.1,["7b9ea5","64808c","94a9a0"].pick_random())
 			if row==0 or col==1:
@@ -1601,17 +1876,26 @@ func canteen():
 
 func arcade(x,z,side,n):
 	# The public approach has a sign, a shadowed glazed entrance and projecting canopy.
-	box(x,8.3,z,18.6,16.6,3.6,TEAL,0,true)
+	box(x,8.3,z,18.6,16.6,3.6,"245465",0,true)
 	for s in [-1,1]:
 		box(x+9*s,9.18,z,1.23,18.36,5.3,WALL,0,true)
 		box(x+6.6*s,2.27,z+4*side,0.67,4.56,0.7,STONE,0,true)
 	for j in range(-8,9,2):
-		box(x+j,8,z+1.87*side,0.13,16,0.25,STONE)
+		box(x+j,8,z+1.87*side,.085,16,.19,"4a535c")
 		box(x+j,2,z+2*side,0.1,4,0.38,CREAM)
 	for j in range(4,17,4):
-		box(x,j,z+1.86*side,18.7,0.26,0.36,CREAM)
+		box(x,j,z+1.86*side,18.7,.14,.31,"5c646d")
 	box(x,4.65,z+3*side,21,0.5,6.5,ROOF)
-	box(x,4.9,z+6.2*side,21.3,0.15,0.12,GOLD)
+	box(x,4.9,z+6.2*side,21.3,.15,.21,"69727c")
+	box(x,4.32,z+5.98*side,21.,.21,.42,"5c646d")
+	for i in range(-8,9,2):
+		box(x+i,4.29,z+4.14*side,.088,.17,3.69,"69727c")
+		if i%4==0:box(x+i,4.19,z+5.6*side,.48,.043,.19,"fff2bf")
+	for i in [-1,1]:
+		box(x+i*8.22,.42,z+3.34*side,1.84,.8,3.73,"5c646d")
+		box(x+i*8.22,.86,z+3.34*side,1.91,.12,3.78,"aba79e")
+		box(x+i*9.06,17.4,z+2.78*side,1.33,.22,.54,"69727c")
+		box(x+i*9.06,.75,z+2.57*side,1.38,1.5,.47,"69727c")
 	box(x,6.52,z+2.35*side,16.83,2.7,0.69,TILE if n==3 else TEAL)
 	letters(str(n)+" 号 教 学 楼",x,6.6,z+2.76*side,1.67,CREAM,side)
 	box(x,0.047,z+15*side,62,0.085,30,WALK)
@@ -1726,7 +2010,7 @@ func classrooms():
 	box(x,0.046,32,13,0.073,131,WALK)
 	box(x,0.04,-20,40,0.07,10,WALK)
 	for j in range(-6,7):
-		box(x+j,0.103,-112,0.52,0.023,17,CREAM)
+		box(x+j,0.093,-112,0.52,0.023,17,"cfc9b8")
 	box(274,0.049,-82,160,0.067,10,WALK)
 	for j in range(6):
 		tree(233+12*j,-73,8)
@@ -1984,12 +2268,13 @@ const INK="213b49"
 const MILK="f3eedc"
 const IRON="45494d"
 func leaf_strip(x,z,w,d,n):
+	# Retain the original random sequence used by the map generator.
 	var cols=["f5b541","b7802b","dc792e","c85526","b6ad43"]
 	for i in n:
 		var a=randf_range(-PI,PI)
 		var r=randf_range(.063,.153)
 		var p=Vector3(x+randf_range(-w,w),.133+randf_range(0.,.025),z+randf_range(-d,d))
-		part(p,Vector3(r,.012,r*1.46),cols.pick_random(),a,3)
+		part(p,Vector3(r,.012,r*1.46),cols.pick_random(),a,6)
 
 func bin_pair(x,z):
 	festival.begin(Vector3(x,0.6,z),"bin_pair")
@@ -2160,6 +2445,15 @@ func dorm_trim(x,z,n):
 			for i in range(4):
 				oval(t+randf_range(-2,2),.49,z-12+randf_range(-1,1),2.1,1.27,1.87,"598644",2)
 
+# A small shadow gap, brackets, louvred condenser and frame.
+func condenser(x,y,z,side):
+	box(x,y,z,1.03,.67,.52,"d9dbd4")
+	box(x-.092,y,z+side*.274,.67,.51,.038,"475255")
+	for j in range(-2,3):
+		box(x-.092,y+j*.094,z+side*.302,.68,.035,.037,"9da4a2")
+	box(x+.365,y+.17,z+side*.277,.16,.064,.034,"356077")
+	for dx in [-.37,.37]:box(x+dx,y-.376,z-.1*side,.08,.071,.81,"69727c")
+
 func wing_trim(x,z,f,side):
 	for y in range(1,f+1):
 		for i in range(-39,40,4):
@@ -2170,6 +2464,11 @@ func wing_trim(x,z,f,side):
 			box(xx,h+.51,z+.22*side,3.62,.085,.12,STONE)
 			box(xx,h-1.27,z+.21*side,3.77,.17,.82,CREAM)
 			for m in [-1.28,0,1.28]:box(xx+m,h,z+.22*side,.083,2.34,.097,CREAM)
+			box(xx,h+1.22,z+.14*side,3.85,.17,.57,"c7bba4")
+			if y>1 and (i+y)%3!=0:condenser(xx+.71,h-1.76,z+.39*side,side)
+	for i in [-38,-18,18,38]:
+		box(x+i,f*1.86,z+.26*side,.123,f*3.72,.13,"aeb0ac")
+		for y in f:box(x+i,.53+y*3.7,z+.26*side,.185,.1,.18,"69727c")
 	for i in range(-40,42,4):box(x+i,3.7*f*.5,z-side*.43,.49,f*3.72,1.08,WALL)
 
 func academic_detail():
@@ -2256,9 +2555,6 @@ func academic_detail():
 		box(710+side*5.84,1.51,307,.58,.23,.57,INK)
 		box(710+side*5.84,3.6,307,.2,4.1,.16,CREAM)
 		for j in range(6):box(710+side*5.84,1.92+j*.62,307,.21,.23,.17,"bd452c")
-		for a in range(9):
-			var xx=710+side*(12+5*a)
-			box(xx,13.3,42.74,.39,24,.92,"d7a989")
 		for y in [7,11,15,19,23,27,31]:
 			box(710+side*9.6,y,41.2,.42,.19,9.85,STONE)
 		for i in range(18):
@@ -2409,21 +2705,29 @@ func setup_sky():
 	env.reflected_light_source=Environment.REFLECTION_SOURCE_SKY
 	env.fog_enabled=true
 	env.fog_sky_affect=.055
-	env.tonemap_mode=Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode=Environment.TONE_MAPPER_AGX
+	env.tonemap_agx_contrast=1.25
 	env.tonemap_exposure=1.04
 	env.tonemap_white=3.2
 	env.ssao_enabled=true
-	env.ssao_radius=1.8
-	env.ssao_intensity=3.1
-	env.ssao_power=1.5
+	env.ssr_enabled=true
+	env.ssr_max_steps=48
+	env.ssr_depth_tolerance=.48
+	env.ssil_enabled=true
+	env.ssil_intensity=.56
+	env.ssil_radius=3.4
+	env.ssao_detail=.77
+	env.ssao_radius=1.46
+	env.ssao_intensity=2.77
+	env.ssao_power=1.43
 	env.ssao_light_affect=.32
 	env.glow_enabled=true
 	env.glow_bloom=.012
 	env.glow_intensity=.36
 	env.glow_strength=1.05
 	env.adjustment_enabled=true
-	env.adjustment_saturation=1.14
-	env.adjustment_contrast=1.07
+	env.adjustment_saturation=1.08
+	env.adjustment_contrast=1.04
 	daylight=DirectionalLight3D.new()
 	add_child(daylight)
 	daylight.shadow_enabled=true
@@ -2431,9 +2735,11 @@ func setup_sky():
 	daylight.directional_shadow_split_1=0.08
 	daylight.directional_shadow_split_2=0.22
 	daylight.directional_shadow_split_3=0.52
-	daylight.shadow_bias=.035
-	daylight.shadow_normal_bias=1.2
-	daylight.light_angular_distance=.65
+	daylight.shadow_bias=.026
+	daylight.shadow_normal_bias=.77
+	daylight.light_angular_distance=.57
+	daylight.shadow_blur=1.12
+	daylight.directional_shadow_blend_splits=true
 	for j in 14:
 		var lamp4=OmniLight3D.new()
 		lamp4.omni_range=13
@@ -2456,12 +2762,29 @@ func setup_sky():
 	weather.process_material=rain_mat
 	change_weather(0)
 
+# Season is independent of the rain and snow controls, and never rebuilds
+# the tree MultiMeshes, so switching scenery preserves every interaction.
+var season=1
+func set_season(value):
+	season=clampi(value,0,3)
+	meadow.update(season,winter,1. if climate==1 else 0.)
+	grove.shader_mat.set_shader_parameter("season",season)
+	for shrub in garden_mats:shrub.set_shader_parameter("season",season)
+	for m in finishes:
+		if m.get_shader_parameter("mode")==2:m.set_shader_parameter("season",season)
+	set_light()
+
+func wet_finish():
+	road_surface.next_pass=wet_glaze if climate==1 and not reduced else null
+
 func change_weather(n):
 	climate=n
+	wet_finish()
 	winter=1.0 if n==2 else 0.0
+	meadow.update(season,winter,1. if climate==1 else 0.)
 	var m=StandardMaterial3D.new()
 	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color=Color("d4e2ec") if n!=2 else Color.WHITE
+	m.albedo_color=Color("aebbc4") if n!=2 else Color.WHITE
 	if n==2:
 		var fl=SphereMesh.new()
 		fl.radial_segments=5
@@ -2472,7 +2795,7 @@ func change_weather(n):
 		weather.draw_pass_1=fl
 	else:
 		var drop=BoxMesh.new()
-		drop.size=Vector3(.009,.243,.009)
+		drop.size=Vector3(.006,.17,.006)
 		drop.material=m
 		weather.draw_pass_1=drop
 	weather.lifetime=3.8 if n==2 else 1.28
@@ -2482,8 +2805,13 @@ func change_weather(n):
 	rain_mat.scale_min=.53
 	rain_mat.scale_max=1.32
 	grove.shader_mat.set_shader_parameter("winter",winter)
+	for shrub in garden_mats:
+		shrub.set_shader_parameter("winter",winter)
+		shrub.set_shader_parameter("rain",1. if climate==1 else 0.)
 	set_light()
-	weather.emitting=n!=0 and indoor==""
+	weather.visible=n!=0 and indoor==""
+	if weather.visible:weather.restart()
+	weather.emitting=weather.visible
 
 func switch_time():
 	realtime=false
@@ -2503,14 +2831,20 @@ func set_light():
 	var strength=smoothstep(-.13,.33,altitude_sin)
 	var warmth=1.-smoothstep(.12,.68,altitude_sin)
 	night=1.-smoothstep(-.06,.26,altitude_sin)
-	var grey=.78 if climate!=0 else 0.
+	var grey=(.93 if climate==1 else .73) if climate!=0 else 0.
 	var sun_color=Color("fff2db").lerp(Color("ff9b52"),warmth).lerp(Color("8eaee6"),1.-strength)
+	if season==2:sun_color=sun_color.lerp(Color("ffdfb5"),.40*strength)
+	if season==3:sun_color=sun_color.lerp(Color("e6eef7"),.34*strength)
 	daylight.light_color=sun_color.lerp(Color("d7e5f2"),grey*.75)
-	daylight.light_energy=(.32+strength*(1.58-.56*warmth))*(1.-grey*.64)
-	daylight.rotation_degrees=Vector3(-maxf(12.,altitude_sin*54.),-32+(light_hour-10)*9,0)
-	var hi=Color("142446").lerp(Color("2d68a8").lerp(Color("526196"),warmth),strength)
-	var lo=Color("334c70").lerp(Color("b8d7eb").lerp(Color("ffae76"),warmth),strength)
-	hi=hi.lerp(Color("738190"),grey*strength)
+	daylight.light_energy=(.185+strength*(2.24-.68*warmth))*(1.-grey*.83)
+	# Sun traverses east (+X), south (+Z), west (-X), then a dim moon.
+	var azimuth=(12.-light_hour)*15.
+	var sun_height=maxf(3.5,altitude_sin*[52.,60.,44.,31.][season])
+	daylight.rotation_degrees=Vector3(-lerpf(sun_height,32.,night),azimuth,0)
+	daylight.light_angular_distance=.56+grey*1.45+warmth*.25
+	var hi=Color("142446").lerp(Color("245d9f").lerp(Color("43577c"),warmth),strength)
+	var lo=Color("334c70").lerp(Color("b7d1eb").lerp(Color("f5a774"),warmth),strength)
+	hi=hi.lerp(Color("636f7c"),grey*strength)
 	lo=lo.lerp(Color("a9c0cc"),grey*strength)
 	clouds.set_shader_parameter("zenith",hi)
 	clouds.set_shader_parameter("haze",lo)
@@ -2518,16 +2852,19 @@ func set_light():
 	clouds.set_shader_parameter("sunvec",daylight.global_transform.basis.z)
 	clouds.set_shader_parameter("stars",night)
 	clouds.set_shader_parameter("cloudy",grey)
-	env.ambient_light_color=Color("6e92cc").lerp(Color("b5d2f2"),strength)
-	env.ambient_light_energy=.16+strength*.18+grey*.09
+	env.ambient_light_color=Color("748fbd").lerp(Color("c1daf5").lerp(Color("f2f6f9"),grey),strength)
+	env.ambient_light_energy=.125+strength*(.34+grey*.13-.17*warmth)
 	env.fog_light_color=lo
-	env.fog_density=.00034+.00055*warmth+.0020*grey
-	env.fog_sun_scatter=.10
-	env.glow_intensity=.34+night*.54
-	env.tonemap_exposure=.96+.17*night
-	for m in finishes:
+	env.fog_density=.00052+.0006*warmth+.00215*grey
+	env.fog_sun_scatter=.23*(1.-night)*(1.-grey)
+	env.glow_intensity=.24+night*.5
+	env.tonemap_exposure=1.09+.26*night+.12*grey
+	wet_glaze.set_shader_parameter("haze",lo)
+	for m in finishes+[water_mirror]:
 		m.set_shader_parameter("afterglow",night*.85)
 		m.set_shader_parameter("skycolor",lo)
+		m.set_shader_parameter("high_sky",hi)
+		m.set_shader_parameter("sunshine",daylight.global_transform.basis.z)
 		m.set_shader_parameter("winter",winter)
 		m.set_shader_parameter("rain",1.0 if climate==1 else 0.)
 	for m in light_mats:
@@ -2549,7 +2886,8 @@ func step_sky(dt):
 	var p=cam.position if photomode else player.position
 	var in_hall=abs(p.x+375)<59 and abs(p.z+777)<34
 	weather.position=p+Vector3(0,10,0)
-	weather.emitting=climate!=0 and not overview and indoor=="" and not in_hall
+	weather.visible=climate!=0 and not overview and indoor=="" and not in_hall
+	weather.emitting=weather.visible
 	if last_lamp.distance_to(p)>9:
 		last_lamp=p
 		var close=[]
@@ -3247,7 +3585,8 @@ func enter_photo():
 
 func first_view_visible(on):
 	guardian.visible=on and guardian.active
-	naiwa.visible=on and not guardian.active
+	naiwa.visible=on and role==Role.FROG
+	atri.visible=on and role==Role.ATRI
 	ride.visible=riding and on
 
 func leave_photo():
@@ -3257,7 +3596,7 @@ func leave_photo():
 	pitch=stash_photo[2]
 	cam.fov=stash_photo[3]
 	clean=stash_photo[4]
-	first_view_visible(true)
+	first_view_visible(not first_person)
 
 func photo_step(dt):
 	cam.rotation=Vector3(-freerot.y,freerot.x,0)
@@ -3293,8 +3632,15 @@ func save_photo():
 
 func consume_input(e):
 	if deck.handle(e):return true
+	if not (manual or photomode or overview or shop.opened) and e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==96 or e.physical_keycode==96 or (e.keycode==KEY_TAB and e.ctrl_pressed):
+			select_role((role+1)%ROLE_NAMES.size())
+			return true
+		if role==Role.ATRI and e.keycode in [KEY_F2,KEY_F3,KEY_F4,KEY_F5,KEY_BACKSPACE]:
+			message("亚托莉    ·    U 挥手    I 鞠躬    X 转圈    Z 正面")
+			return true
 	if guardian.handle(e):return true
-	if not guardian.active and naiwa.combat_input(self,e):return true
+	if role==Role.FROG and naiwa.combat_input(self,e):return true
 	if festival.handle(e):return true
 	if shop.handle(e):return true
 	if e is InputEventKey and e.pressed and not e.echo:
@@ -3339,6 +3685,9 @@ func consume_input(e):
 				first_view_visible(not hiding)
 				return true
 			return k not in [KEY_H,KEY_T,KEY_F11]
+		if role==Role.ATRI and k in atri.GESTURES and not overview:
+			atri.gesture(k,self)
+			return true
 		if k in [KEY_U,KEY_I,KEY_Z,KEY_X] and not overview:
 			if riding or seated or carried.visible or (k==KEY_X and Vector2(player.velocity.x,player.velocity.z).length()>.12):
 				message("空手站稳后就可以摆动作了")
@@ -3387,18 +3736,24 @@ func consume_input(e):
 	return false
 
 func eye_view(p):
-	cam.position=p+Vector3.UP*(2.18 if riding else (.94 if seated else (1.79 if guardian.active else 1.61)))
+	cam.position=p+Vector3.UP*(2.18 if riding else (.94 if seated else [1.61,1.79,1.35][role]))
 	cam.rotation=Vector3(-pitch,yaw,0)
 	naiwa.visible=false
 
 func low_detail():
 	reduced=not reduced
 	grove.reduce_detail(reduced)
+	meadow.quality(reduced)
+	for shrub in garden_mats:shrub.set_shader_parameter("economy",reduced)
 	for entry in rounded_scenery:
 		entry[0].mesh=entry[1][1 if reduced else 0]
 	for finish in finishes:
 		finish.set_shader_parameter("economy",reduced)
 	get_viewport().msaa_3d=Viewport.MSAA_DISABLED if reduced else Viewport.MSAA_2X
+	water_mesh.material=water_simple if reduced else water_mirror
+	wet_finish()
+	cam.environment.ssr_enabled=not reduced
+	cam.environment.ssil_enabled=not reduced
 	cam.environment.ssao_enabled=not reduced
 	cam.environment.glow_enabled=not reduced
 	daylight.directional_shadow_max_distance=68. if reduced else FINE_SHADOW_RANGE
@@ -3962,13 +4317,6 @@ func scenic_details():
 			for j in [-1,1]:box(booth+k*1.36,2.21,316+j*1.48,.12,1.3,.12,ivory)
 		for j in 13:
 			box(710+side*4.09,.126,300+j*2,.24,.19,1.95,"e7bb45" if j%2 else DARK)
-		# Hongyuan Hall, relief bands and a glazed entrance.
-		for j in 8:
-			box(710+side*18,3.68+j*3.7,46.27,17.84,.26,.75,"d99e81")
-		for j in 9:
-			box(710+side*(10.13+j*1.9),16.4,46.1,.105,32.8,.29,"975949")
-		for j in 6:
-			box(710+side*(28.8+j*5.6),12.7,42.67,.4,25.4,.53,"b47764")
 		for j in 11:
 			box(710+side*(28.+j*2.98),.31,46.,1.87,.51,1.84,"a6795b")
 			oval(710+side*(28.+j*2.98),.86,46.,2.4,1.24,2.23,"506638",2)
@@ -3985,8 +4333,8 @@ func scenic_details():
 				var fy=.53+.085*cos(3.*a)+k*.014
 				oval(fx,fy,fz,.254,.174,.247,["ac1935","ea4756","c82948","f8b168"][int(absf(a*13))%4],2)
 				oval(fx,fy+.069,fz,.081,.035,.085,"ffc74c",3)
-	box(710,6.,35.,17.9,12.,1.8,GLASS,0,true)
-	box(710,8.,46.,18.,3.5,1.4,"d29a7e")
+	box(710,3.,35.,17.9,6.,1.8,GLASS,0,true)
+	box(710,8.,45.55,18.,3.5,2.1,"c38f86")
 	sign3("鸿   远   楼",710,8.4,46.78,1.35,GOLD)
 	sign3("Hongyuan Building",710,7.32,46.78,.51,GOLD)
 	box(710,6.1,42.3,18.,.35,11.,STONE)
@@ -4172,13 +4520,6 @@ func district_upgrade():
 			if i%4==0:lamp(x,135)
 		for i in 9:
 			tree(710+s*82,65+i*9,randf_range(8.,12.))
-		for j in range(7):
-			box(710+s*(31+j*4.28),13.1,42.9,1.13,25.75,.78,"ad6957")
-		for j in range(8):
-			for k in range(6):
-				box(710+s*(31.5+j*3.82),2.14+k*3.7,42.69,2.6,2.21,.18,"284051")
-	for j in range(11):
-		box(710-23+j*4.6,36,40.36,.27,4.1,.56,"bb8069")
 	for i in range(16):
 		var x=265+i*56
 		var z=-1255-randf_range(0.,155.)
@@ -4492,9 +4833,9 @@ func crossing(x,z,arms):
 		var center=Vector2(x,z)+13.9*d
 		for j in range(-7,8):
 			var p=center+turn*j
-			box(p.x,.097,p.y,.55,.014,3.6,CREAM,a)
+			box(p.x,.064,p.y,.55,.014,3.6,"cfc9b8",a)
 		var stop=center+d*3.3+turn*4.
-		box(stop.x,.097,stop.y,7.4,.014,.36,CREAM,a)
+		box(stop.x,.064,stop.y,7.4,.014,.36,"cfc9b8",a)
 		for side in [-1,1]:
 			var ramp=center+turn*9.23*side
 			box(ramp.x,.082,ramp.y,2.23,.025,3.67,WALK,a)
@@ -4512,7 +4853,7 @@ func public_spaces():
 	for z in [96.,136.,-410.]:
 		box(0,.153,z,19,.011,15.,ROAD)
 		for i in range(-6,7):
-			box(i,.171,z,.57,.013,14.,CREAM)
+			box(i,.165,z,.57,.013,14.,"cfc9b8")
 	walk_link(10,-842,12,-876,9,ROAD)
 	walk_link(187,-777,163,-785,11,ROAD)
 	walk_link(163,-785,163,-876,11,ROAD)
@@ -4529,7 +4870,8 @@ func public_spaces():
 	for s in [-1,1]:
 		for dx in [12.,73.]:
 			box(710+s*dx,.28,96,1.5,.46,69,"476636")
-			box(710+s*dx,.55,96,1.45,.115,69,"799847")
+			for j in 23:
+				oval(710+s*dx,.54,63.+3.*j,1.59,.33,3.83,["517040","507842","638048"][j%3],2)
 		for z in [63.,129.]:
 			box(710+42*s,.31,z,60,.5,1.22,"476636")
 			for i in 20:
@@ -4725,7 +5067,7 @@ func reading_garden():
 		walk_link(-359+side*7,-668,-359+side*7,-416,3.5)
 		for row in [-502,-410,-676]:
 			for i in range(-4,5):
-				box(-359+i,.109,row-side*13.8,.52,.024,3.4,CREAM)
+				box(-359+i,.109,row-side*13.8,.52,.024,3.4,"cfc9b8")
 		for j in range(8):
 			var tz=-656+j*30.
 			if absf(tz+502.)<15 or absf(tz+611.)<14:continue

@@ -561,7 +561,9 @@ func view():
 		if g.first_person:
 			gun.global_transform=g.cam.global_transform*Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*.33),Vector3(.235,-.21,-.53))
 		else:
-			gun.transform=Transform3D(Basis(Vector3.RIGHT,-g.pitch),Vector3(.59,1.06,-.54))
+			var grip=Vector3(.108,1.09,-.48) if g.role==g.Role.ATRI else Vector3(.59,1.06,-.54)
+			var size=.51 if g.role==g.Role.ATRI else 1.
+			gun.transform=Transform3D(Basis(Vector3.RIGHT,-g.pitch).scaled(Vector3.ONE*size),grip)
 		if not g.naiwa.facing:g.naiwa.rotation.y=g.yaw
 	pack.visible=jet and not g.first_person
 	pack.rotation.y=g.yaw
