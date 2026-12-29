@@ -2772,6 +2772,7 @@ var season=1
 func set_season(value):
 	season=clampi(value,0,3)
 	meadow.update(season,winter,1. if climate==1 else 0.)
+	passage.borders.season(season,climate==2)
 	grove.shader_mat.set_shader_parameter("season",season)
 	for shrub in garden_mats:shrub.set_shader_parameter("season",season)
 	for m in finishes:
@@ -2786,6 +2787,7 @@ func change_weather(n):
 	wet_finish()
 	winter=1.0 if n==2 else 0.0
 	meadow.update(season,winter,1. if climate==1 else 0.)
+	passage.borders.season(season,climate==2)
 	var m=StandardMaterial3D.new()
 	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color=Color("aebbc4") if n!=2 else Color.WHITE

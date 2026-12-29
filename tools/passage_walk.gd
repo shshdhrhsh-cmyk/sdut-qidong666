@@ -11,6 +11,10 @@ func run():
 	root.add_child(g)
 	g.set_process(false)
 	g.set_physics_process(false)
+	for p in g.belt.planted:
+		if absf(p.y-65)<12 and absf(p.x-66)<10:
+			fail("Planting inside gallery")
+			return
 	g.warp(0)
 	g.select_role(g.Role.ATRI)
 	for waypoint in [Vector3(20,0,65), Vector3(66,0,65)]:

@@ -130,6 +130,9 @@ func clear_of_trees(p:Vector2,dist:float)->bool:
 	return true
 
 func protected_area(x:float,z:float)->bool:
+	# Passage gallery, forecourt and pedestrian approach.
+	if absf(z-65)<15 and absf(x-66)<13:return true
+	if absf(z-65)<7 and x>18 and x<54:return true
 	if z>295. and absf(x-710.)<39.:return true
 	if z< -1062. and (absf(x-306.)<23. or absf(x-12.)<16.):return true
 	if absf(z+410.)<24. and (x< -663. or x>1194.):return true

@@ -9,6 +9,7 @@ const LAMP = "ffdf9e"
 const GLASS = "8ad0d8"
 const FLOOR = "cdc7bb"
 const RED = "be4836"
+var borders = preload("res://gallery/borders.gd").new()
 var shell = StaticBody3D.new()
 var batches = {}
 var typeface = SystemFont.new()
@@ -21,6 +22,7 @@ func _ready():
 	add_child(shell)
 	build_room()
 	build_front()
+	approach()
 	furnish()
 	exhibits()
 	bake()
@@ -189,6 +191,59 @@ func exhibits():
 		box(x,.65,-6.79,6.4,1.29,.12,HONEY)
 		lettering("01    /    云 雀" if s<0 else "02    /    海 岸",x,3.6,-6.81,.59)
 		lettering("S K Y L A R K" if s<0 else "C O A S T",x,2.81,-6.81,.28,LAMP)
+		x += 1.85*s
 		box(x,.55,3.72,2.72,.72,.16,INK,true)
 		box(x,.91,3.72,2.74,.035,.21,BRONZE)
 		lettering("01   云雀   /   双座观光机" if s<0 else "02   海岸   /   敞篷旅行车",x,.58,3.822,.16)
+	# Soft grounding also works when screen-space occlusion is disabled.
+	contact(tourer,0,0,3.7,6.1,.55)
+	contact(skylark,0,0,2.82,6.4,.32)
+	for s in [-1,1]:
+		for y in [-1.29,1.29]:
+			contact(tourer,.923*s,y,.84,1.1,.86)
+		contact(skylark,.86*s,-.07,.81,1,.87)
+	contact(skylark,0,1.87,.68,.92,.87)
+
+func contact(parent,x,z,w,d,opacity):
+	var shadow = MeshInstance3D.new()
+	var plane = PlaneMesh.new()
+	plane.size = Vector2(w,d)
+	var mat = StandardMaterial3D.new()
+	var radial = GradientTexture2D.new()
+	radial.gradient = Gradient.new()
+	radial.gradient.colors = PackedColorArray([Color(.105,.061,.035,opacity),Color(.105,.061,.035,0)])
+	radial.fill = GradientTexture2D.FILL_RADIAL
+	radial.fill_from = Vector2(.5,.5)
+	radial.fill_to = Vector2(.5,1)
+	mat.albedo_texture = radial
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plane.material = mat
+	shadow.mesh = plane
+	shadow.position = Vector3(x,.004,z)
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow.visibility_range_end = 42
+	parent.add_child(shadow)
+
+func approach():
+	add_child(borders)
+	box(3.48,1.35,43,2.64,1.58,.18,INK,true)
+	box(3.48,2.16,43,2.7,.06,.22,BRONZE)
+	lettering("风 途   →",3.48,1.62,43.11,.44)
+	lettering("旅行设计展    36 m",3.48,1.08,43.11,.2,LAMP)
+	for s in [-1,1]:
+		box(3.48+s,.29,43,.11,.58,.12,BRONZE,true)
+		for j in 5:
+			var z = 12.4+j*6.74
+			box(s*2.12,.37,z,.16,.74,.16,INK,true)
+			box(s*2.12,.76,z,.18,.16,.18,LAMP)
+			box(s*2.12,.87,z,.21,.06,.21,BRONZE)
+		for z in [12,25,39]:
+			var lamp = OmniLight3D.new()
+			lamp.light_color = Color(LAMP)
+			lamp.position = Vector3(s*2.12,1,z)
+			lamp.light_energy = .83
+			lamp.omni_range = 3.8
+			lamp.distance_fade_enabled = true
+			lamp.distance_fade_begin = 22
+			add_child(lamp)
