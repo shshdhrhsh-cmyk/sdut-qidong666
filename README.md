@@ -1,12 +1,20 @@
-# 稷下漫步 · V2.1 亚托莉与光影校园
+# 稷下漫步 · V2.1 风途旅行设计展
 
 山东理工大学西校区主题的非官方单人 Godot 游戏。这个分支整合 V2.0 的校园外景升级和 V2.1 的第三个可玩角色，包含游戏资源、可编辑的人物骨骼、预览及测试脚本。
+
+## 本分支新增
+
+[风途 · 旅行设计展](docs/passage/README.md) 是一座虚构的步入式展厅。按 **1** 后保持默认朝向，按 **W** 约 1.4 秒，再按 **D** 向右走约 11 秒。沿花带步道直接进门，参观「云雀」双座观光机和「海岸」敞篷车。两件静态展品附 [Blender 分件工程](rigged/gallery/Passage.blend)。
+
+![风途展厅](docs/passage/hall.png)
+
+[通用动作样模](rigged/study/README.md) 提供站立、挥手、步行、跑步、跳跃与下落，放在游戏资源目录外。当前仍有三位可选角色，未加入丛雨。
 
 ![亚托莉在逸夫图书馆前挥手的游戏实机画面](docs/Wave.png)
 
 ## 运行
 
-[下载本分支完整工程](https://github.com/shshdhrhsh-cmyk/sdut-qidong666/archive/refs/heads/campus/v2.1-atri.zip) 后解压，用 Godot 4.8 stable 打开 `Godot/project.godot`，等待首次资源导入结束，按 F5。主场景是 `Godot/campus.tscn`，使用 Forward+。运行时直接加载 GLB，无需安装 Blender。Windows 导出预设名为 Windows Desktop。
+[下载本分支完整工程](https://github.com/shshdhrhsh-cmyk/sdut-qidong666/archive/refs/heads/campus/v2.1-murasame-art.zip) 后解压，用 Godot 4.8 stable 打开 `Godot/project.godot`，等待首次资源导入结束，按 F5。主场景是 `Godot/campus.tscn`，使用 Forward+。运行时直接加载 GLB，无需安装 Blender。Windows 导出预设名为 Windows Desktop。
 
 空白存档和 V2.0 存档首次进入时默认使用亚托莉。Windows 导出版会记住上次选择的角色。F1 打开角色选择，~ 或 Ctrl + Tab 循环切换奶蛙、祖国人、亚托莉。
 
