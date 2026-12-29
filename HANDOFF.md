@@ -2,6 +2,12 @@
 
 当前开发分支为 `campus/v2.1-murasame-art`，从 `5958e7026d849cc321efa5c03112da6b60254739` 分出。继续本次成果请使用当前分支。参阅[风途展厅的编辑、取景与测试](docs/passage/README.md)和[通用动作样模](rigged/study/README.md)。展厅独立生成，不使用旧室内切场流程，展品不接入载具控制器。角色选择沿用原版。
 
+### 美术增量
+
+- 展厅和展品的 Blender 4.3.2 源文件与 GLB 校验方式见[编辑说明](docs/passage/README.md)。脚本重建会覆盖手工修改，改动前先将美术工程另存一份。
+- [前庭和展厅对照](docs/passage/compare/README.md)记录两个画质档及实测开销。花坛几何在 campus.gd 的 forecourt，补植在 terrace.gd，局部接触阴影和窗面颜色在 finish.gdshader。若移动花坛，需同时调整着色器和补植位置。
+- 普通角色步行回归可运行 tools/passage_walk.gd 和 tools/passage_keys.gd。没有新增角色、武器、载具控制或校内建筑内部资料。
+
 ## 原版基线
 
 原版见 [campus/v2.1-atri](https://github.com/shshdhrhsh-cmyk/sdut-qidong666/tree/campus/v2.1-atri)。该版本由 V1.7 延续开发，包含 V2.0 校园升级和 V2.1 亚托莉。建议后续改动另开分支，方便比对。

@@ -16,6 +16,10 @@
 | --- | --- |
 | [![云雀](flight.png)](flight.png) | [![海岸](tourer.png)](tourer.png) |
 
+| 敞开式门廊 | 阅读角 |
+| --- | --- |
+| [![门廊](door.png)](door.png) | [![阅读角](reading.png)](reading.png) |
+
 ## 文件与编辑
 
 | 文件 | 用途 |
