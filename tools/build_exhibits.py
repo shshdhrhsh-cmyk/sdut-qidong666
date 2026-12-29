@@ -37,6 +37,17 @@ color("Ruby", "c5281f", .14)
 color("Spruce", "784626", .1)
 
 
+color("Tread", "393b3d", 0, .8)
+for key,opacity in [("Glass",.46)]:
+    surface = paint[key]
+    surface.surface_render_method = "BLENDED"
+    surface.node_tree.nodes.get("Principled BSDF").inputs["Alpha"].default_value = opacity
+for key, energy in [("Pearl",.55), ("Ruby",.18)]:
+    bs = paint[key].node_tree.nodes.get("Principled BSDF")
+    bs.inputs["Emission Color"].default_value = paint[key].diffuse_color
+    bs.inputs["Emission Strength"].default_value = energy
+
+
 def start(name):
     global group
     group = bpy.data.collections.new(name)
@@ -67,7 +78,7 @@ def case(name, xyz, size, mat, bevel=.02):
 
 
 def oval(name, xyz, size, mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, location=xyz)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=12 if max(size)<.075 else 32, ring_count=6 if max(size)<.075 else 16, location=xyz)
     bpy.context.object.scale = size
     return finish(name, mat)
 
@@ -122,6 +133,7 @@ def hull(name, rows, mat, p=.62):
 
 
 def wheel(x,y,z,r,accent):
+    tread(x,y,z,r)
     s = 1 if x>0 else -1
     for off, major, minor, mat in [(0,.72,.28,"Rubber"),(.247,.77,.05,"Ivory"),
                                     (.223,.55,.047,"Chrome")]:
@@ -254,6 +266,105 @@ def plane():
     oval("Spinner",(0,-2.602,1.07),(.166,.193,.166),"Chrome")
 
 
+def ring(name, xyz, major, minor, mat, rotation):
+    bpy.ops.mesh.primitive_torus_add(major_radius=major, minor_radius=minor,
+        major_segments=40, minor_segments=8, location=xyz, rotation=rotation)
+    return finish(name, mat)
+
+
+def tread(x,y,z,r):
+    """One indexed mesh per tyre, with alternating diagonal shoulder grooves."""
+    verts, faces = [], []
+    for i in range(56):
+        for side in (-1,1):
+            start = len(verts)
+            for offset in (.012,.094,.173):
+                depth = .72+(.28**2-offset**2)**.5
+                for u in (0,.72):
+                    for h in (-.012,.012):
+                        t = (i+u+offset*1.96)*tau/56
+                        verts.append((x+side*r*offset,y+r*(depth+h)*cos(t),z+r*(depth+h)*sin(t)))
+            for section in range(2):
+                k = start+section*4
+                for a,b in [(0,1),(1,3),(3,2),(2,0)]:
+                    faces.append((k+a,k+b,k+b+4,k+a+4))
+            faces.extend([tuple(start+j for j in (0,2,3,1)),tuple(start+j for j in (8,9,11,10))])
+    data = bpy.data.meshes.new("Tread")
+    data.from_pydata(verts,[],faces)
+    bm = bmesh.new()
+    bm.from_mesh(data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(data)
+    bm.free()
+    obj = bpy.data.objects.new("Moulded tyre",data)
+    group.objects.link(obj)
+    obj.data.materials.append(paint["Tread"])
+
+
+def car_trim():
+    for side in [-1,1]:
+        x = .656*side
+        ring("Headlamp retaining ring",(x,-2.005,.756),.132,.016,"Chrome",(tau/4,0,0))
+        ring("Amber reflector",(x,-2.021,.756),.083,.006,"Honey",(tau/4,0,0))
+        for i in range(-3,4):
+            a = .104*(1-(i/4)**2)**.5
+            rod("Diffuser flute",(x+i*.026,-2.031,.756-a),(x+i*.026,-2.031,.756+a),.003,"Chrome",8)
+        for y in [-1.29,1.29]:
+            ring("Sidewall bead",(1.006*side,y,.339),.227,.004,"Tread",(0,tau/4,0))
+            for j in range(5):
+                a = j*tau/5
+                v = (y+.087*sin(a),.339+.087*cos(a))
+                rod("Hub bolt",(side*1.022,*v),(side*1.051,*v),.012,"Trim",6)
+        line("Shoulder piping",[(side*x,y,z) for x,y,z in [(.59,-1.888,.82),(.65,-1.2,.892),(.69,-.7,.916)]],.008,"Chrome")
+        rod("Glass seal",(side*.745,-.664,.95),(side*.65,-.299,1.46),.014,"Rubber")
+        line("Wiper",[(side*.41,-.722,.959),(side*.349,-.647,1.04),(side*.075,-.65,1.04)],.009,"Trim")
+        rod("Blade",(side*.568,-.648,1.04),(side*.105,-.648,1.04),.014,"Rubber")
+        for j in range(3):
+            case("Rear lens segment",(side*(.553+.066*j),2.002,.658),(.054,.018,.075),"Honey" if j==2 else "Ruby",.008)
+        for offset in (-.22,.22):
+            case("Seat piping",(side*.365+offset,.429,1.17),(.01,.012,.306),"Ivory",.004).rotation_euler.x=-.16
+    for j in [-1,0,1]:
+        x = -.365+j*.144
+        ring("Instrument bezel",(x,-.34,1.081),.058,.005,"Chrome",(tau/4,0,0))
+        rod("Instrument",(x,-.36,1.081),(x,-.336,1.081),.053,"Trim",24)
+        rod("Dial pointer",(x,-.334,1.081),(x+.033,-.334,1.108),.004,"Pearl")
+    for a in [0,tau/3,-tau/3]:
+        rod("Wheel spoke",(-.36,-.18,1.16),(-.36+.16*sin(a),-.18+.08*cos(a),1.16+.137*cos(a)),.017,"Chrome")
+    case("Centre console",(0,.19,1.044),(.144,.575,.125),"Saddle",.035)
+    rod("Selector",(0,.06,1.08),(0,.1,1.219),.014,"Chrome")
+    oval("Selector knob",(0,.1,1.22),(.043,.045,.039),"Spruce")
+    for i in range(2):
+        line("Bonnet line",[(.027*(2*i-1),y,z) for y,z in [(-1.994,.821),(-1.84,.929),(-1.29,.99),(-.65,.998)]],.006,"Chrome")
+
+
+def plane_trim():
+    for s in [-1,1]:
+        # Flush service panels following the taper of the hull.
+        for y,z,w,h in [(-1.85,1.06,.5,.47),(-1.24,1.04,.54,.48),(.97,1.05,.443,.36),(1.98,1.15,.26,.237)]:
+            points = [(s*(w+.004)*curve(cos(t*.095),.82),y,z+(h+.004)*curve(sin(t*.095),.82))
+                      for t in range(-11,10)]
+            line("Panel joint",points,.005,"Trim")
+            for px,py,pz in points[::3]:
+                oval("Fastener",(px,py+.029,pz),(.009,.011,.011),"Chrome")
+        line("Cabin door",[(s*x,y,z) for x,y,z in [(.533,-1.24,1.12),(.546,-1,.914),
+             (.539,-.56,.797),(.5,.28,.803),(.508,.545,1.014),(.479,.545,1.35)]],.007,"Trim")
+        case("Door handle",(.547*s,.284,1.22),(.04,.144,.033),"Chrome",.013)
+        case("Seat shell",(.244*s,.131,1.539),(.355,.158,.489),"Saddle",.073).rotation_euler.x=-.12
+        case("Head support",(.244*s,.172,1.796),(.242,.117,.158),"Saddle",.045)
+        for edge in [-.08,.08]:
+            line("Seat harness",[(.244*s+edge,.08,1.756),(.244*s+edge,.031,1.6),(.244*s,.012,1.427)],.017,"Trim")
+        for x in [.78,1.32,1.86,2.4]:
+            rod("Underwing rib",(s*x,-.91+x*.13,2.003+.057*x),(s*x,.389-.045*x,2.014+.057*x),.009,"Ivory")
+        line("Wing edge",[(s*x,-.32+x*.04-(.829-.084*x),2.027+x*.057) for x in [.42,2.62,3.28]],.011,"Chrome")
+        rod("Fin seam",(s*.071,2.914,1.453),(s*.045,2.92,2.248),.006,"Trim")
+        # Tie both landing gear legs into a faired sill.
+        rod("Sill",(.343*s,-.79,.791),(.362*s,.41,.789),.061,"Tomato")
+        rod("Wheel fork",(.86*s,.07,.253),(.69*s,.07,.253),.032,"Chrome")
+    case("Visor",(0,-.86,1.476),(.859,.29,.131),"Trim",.06)
+    rod("Lower windshield seal",(-.46,-1.27,1.502),(.46,-1.27,1.502),.021,"Ivory")
+    oval("Beacon",(0,2.89,2.307),(.038,.058,.035),"Ruby")
+
+
 def save():
     dest = root/"rigged/gallery"
     dest.mkdir(parents=True,exist_ok=True)
@@ -281,5 +392,7 @@ def save():
 
 
 tourer()
+car_trim()
 plane()
+plane_trim()
 save()
