@@ -24,6 +24,7 @@ func _ready():
 	build_front()
 	approach()
 	furnish()
+	finishing()
 	exhibits()
 	bake()
 
@@ -53,7 +54,7 @@ func bake():
 		match color:
 			GLASS:
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mat.albedo_color.a = .19
+				mat.albedo_color.a = .12
 				mat.roughness = .12
 			BRONZE:
 				mat.metallic = .58
@@ -67,11 +68,19 @@ func bake():
 				mat.uv1_triplanar = true
 				mat.uv1_world_triplanar = true
 				mat.uv1_scale = Vector3.ONE * .32
-				mat.roughness = .42
+				mat.roughness = .49
+				mat.normal_enabled = true
+				mat.normal_texture = preload("res://art/surfaces/granite_tile_nor_gl_1k.jpg")
+				mat.normal_scale = .4
 		var mm = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = BoxMesh.new()
-		mm.mesh.material = mat
+		if color == HONEY:
+			var wood = ShaderMaterial.new()
+			wood.shader = preload("res://gallery/oak.gdshader")
+			mm.mesh.material = wood
+		else:
+			mm.mesh.material = mat
 		mm.instance_count = batches[color].size()
 		for i in mm.instance_count: mm.set_instance_transform(i, batches[color][i])
 		var node = MultiMeshInstance3D.new()
@@ -170,9 +179,9 @@ func furnish():
 		box(5.8*s,.09,.28,7.45,.17,6.98,INK,true)
 		box(5.8*s,.178,.28,7.37,.024,6.9,BRONZE)
 		box(5.8*s,.202,.28,7.28,.032,6.81,"e0d4bc")
-	box(0,.48,-4.89,2.86,.14,.73,HONEY,true)
-	box(0,.275,-4.89,2.56,.44,.58,INK,true)
-	box(0,.81,-5.19,2.86,.57,.13,HONEY,true)
+	box(0,.405,-4.89,2.86,.084,.73,HONEY,true)
+	collision(Vector3(0,.26,-4.89),Vector3(2.65,.52,.64))
+	box(0,.79,-5.19,2.86,.68,.13,HONEY,true)
 
 func exhibits():
 	# The imported meshes are static museum pieces with no vehicle controllers.
@@ -247,3 +256,74 @@ func approach():
 			lamp.distance_fade_enabled = true
 			lamp.distance_fade_begin = 22
 			add_child(lamp)
+
+func finishing():
+	# Brass kick plates, hinges, contrasting safety markings and a flush sill.
+	box(0,.021,7,3.79,.012,.17,BRONZE)
+	for s in [-1,1]:
+		for y in [.18,1.51,2.95]:
+			box(s*2.01,y,7.06,.19,.24,.22,BRONZE)
+		for y in [.11,2.99]:
+			box(s*1.98,y,8,.171,.064,1.99,BRONZE)
+		for j in 7:
+			box(s*1.976,1.52,7.21+j*.244,.079,.049,.118,BONE)
+		for j in 33:
+			box(s*(2.24+j*.18),1.08,7.105,.1,.04,.025,BRONZE)
+		for k in range(1,6):
+			box(s*(1.07+1.8*k),.44,7,1.65,.045,.11,BRONZE)
+		# Lanterns with opal shades at the entrance and in the reading nook.
+		for pos in [Vector3(s*2.76,2.67,8.35),Vector3(s*1.83,2.27,-5.36)]:
+			var h = (3.12 if pos.z>0 else 4.81)-pos.y
+			box(pos.x,pos.y+h*.5,pos.z,.033,h,.033,BRONZE)
+			box(pos.x,pos.y+.15,pos.z,.24,.126,.24,BRONZE)
+			box(pos.x,pos.y,pos.z,.3,.24,.3,LAMP)
+			box(pos.x,pos.y-.135,pos.z,.33,.025,.33,BRONZE)
+			var lamp = OmniLight3D.new()
+			lamp.position = pos-Vector3.UP*.19
+			lamp.light_color = Color("ffd29c")
+			lamp.light_energy = .64
+			lamp.omni_range = 3.6
+			lamp.distance_fade_enabled = true
+			lamp.distance_fade_begin = 19
+			add_child(lamp)
+		var cx = s*3.22
+		for end in [-1,1]:
+			box(cx+end*.912,1.46,-6.24,.091,2.92,.61,HONEY)
+			box(cx+end*.912,1.46,-5.926,.032,2.86,.024,BRONZE)
+		box(cx,2.94,-6.31,1.99,.12,.82,HONEY)
+		box(cx,2.86,-6.03,1.71,.022,.04,LAMP)
+		for j in 5:
+			var y = j*.51+.24
+			box(cx,y,-6,1.8,.019,.031,BRONZE)
+			for k in 15:
+				var bx = cx-.75+k*.103
+				box(bx,y+.113,-6,.077,.012,.016,BRONZE)
+				if k%3 != 1: box(bx,y+.238,-6,.048,.066,.014,BONE)
+		box(s*1.366,.6,-4.89,.094,.38,.59,INK,true)
+		box(s*1.366,.81,-4.89,.156,.062,.71,HONEY)
+		for z in [-4.64,-5.1]: box(s*1.04,.041,z,.175,.071,.13,BRONZE)
+		for j in 12:
+			box(s*(4.46+j*.49),2.09,-6.808,.068,4.18,.092,"285158")
+	# Channel-tufted upholstery on a timber bench.
+	for i in 3:
+		var x = (i-1)*.859
+		box(x,.512,-4.83,.842,.129,.544,"a8492a")
+		box(x,.525,-4.552,.83,.014,.013,"eeaa66")
+		for j in 7:
+			box(x+(j-3)*.119,.838,-5.07,.111,.529,.122,"a8492a")
+		box(x,1.109,-5.066,.83,.016,.117,"eeaa66")
+	for x in [-1.55,1.55]:
+		box(x,1.73,-6.8,.039,1.17,.04,BRONZE)
+	for y in [1.16,2.3]:
+		box(0,y,-6.8,3.13,.04,.04,BRONZE)
+	# Original layered, cut-paper sunset in a brass frame.
+	box(0,1.73,-6.817,3.07,1.103,.043,"e8bd88")
+	for i in 80:
+		var u = i/79.
+		var x = 3.016*(u-.5)
+		var h = .47+.167*sin(u*7.1)+.068*sin(u*11.)
+		box(x,1.19+h*.5,-6.78,.039,h,.025,"a75033")
+		h = .275-.124*sin(u*7.3)+.027*cos(u*18.)
+		box(x,1.19+h*.5,-6.751,.039,h,.024,"296065")
+		if absf(x-.55)<.241:
+			box(x,1.91,-6.791,.039,2.*sqrt(.241*.241-pow(x-.55,2)),.012,"fff1c3")

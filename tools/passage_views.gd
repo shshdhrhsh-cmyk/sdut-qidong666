@@ -40,6 +40,8 @@ func run():
 		if args.has("outside"):
 			quit()
 			return
+	await shot("reading",Vector3(1,1.55,0),Vector3(0,1.56,-6.15),58)
+	await shot("door",Vector3(3.63,1.7,13.83),Vector3(0,1.95,7),52)
 	await shot("hall", Vector3(0,1.77,8.7), Vector3(0,1.56,-2),73)
 	await shot("tourer", Vector3(1.15,1.52,4.62), Vector3(5.8,.96,.2),36)
 	await shot("flight", Vector3(-.85,1.72,6.06), Vector3(-5.8,1.38,.3),44)
