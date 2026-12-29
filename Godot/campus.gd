@@ -1136,6 +1136,8 @@ func _exit_tree():
 	deck.save()
 	shop.save()
 
+var passage=preload("res://gallery/pavilion.gd").new()
+
 func _ready():
 	get_window().title="稷下漫步    V2.1  ·  亚托莉与光影校园"
 	surface=preload("res://finish.gdshader")
@@ -1172,6 +1174,7 @@ func _ready():
 	zoom=4.46
 	pitch=.054
 	deck.setup(self)
+	add_child(passage)
 	if not qa:
 		select_role(deck.preferred_role)
 		message("F1  角色选择     ·     ~  快速换人     ·     F6  折叠状态栏")
@@ -1426,6 +1429,7 @@ func label(t,x,y,sz,col="ffffff"):
 	ui.draw_string(font,Vector2(x,y),t,HORIZONTAL_ALIGNMENT_LEFT,-1,sz,Color(col))
 
 func district():
+	if passage.is_inside_tree() and passage.sheltered(player.position):return "风途 · 旅行设计展"
 	var pos=here()
 	if pos.distance_to(Vector2(710,-82))<98:return "连心湖"
 	for item in campus_names:
@@ -2886,7 +2890,7 @@ func step_sky(dt):
 	var p=cam.position if photomode else player.position
 	var in_hall=abs(p.x+375)<59 and abs(p.z+777)<34
 	weather.position=p+Vector3(0,10,0)
-	weather.visible=climate!=0 and not overview and indoor=="" and not in_hall
+	weather.visible=climate!=0 and not overview and indoor=="" and not in_hall and not passage.sheltered(p)
 	weather.emitting=weather.visible
 	if last_lamp.distance_to(p)>9:
 		last_lamp=p

@@ -1,0 +1,172 @@
+extends Node3D
+## Fictional walk-in design exhibition. Local +Z is the front entrance.
+const SITE = Vector3(66, 0, 65)
+const INK = "13383e"
+const HONEY = "c28a55"
+const BONE = "f5e8ca"
+const BRONZE = "c19559"
+const LAMP = "ffdf9e"
+const GLASS = "8ad0d8"
+const FLOOR = "cdc7bb"
+const RED = "be4836"
+var shell = StaticBody3D.new()
+var batches = {}
+var typeface = SystemFont.new()
+
+func _ready():
+	name = "Passage"
+	position = SITE
+	rotation.y = -PI/2
+	typeface.font_names = PackedStringArray(["Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC"])
+	add_child(shell)
+	build_room()
+	build_front()
+	furnish()
+	bake()
+
+func sheltered(p: Vector3) -> bool:
+	var q = to_local(p).abs()
+	return q.x < 11 and q.z < 7 and q.y < 5
+
+func collision(at: Vector3, size: Vector3):
+	var c = CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	c.shape.size = size
+	c.position = at
+	shell.add_child(c)
+
+func box(x, y, z, w, h, d, color, solid=false):
+	var size = Vector3(w,h,d)
+	var at = Vector3(x,y,z)
+	if solid: collision(at,size)
+	if not batches.has(color): batches[color] = []
+	batches[color].append(Transform3D(Basis.from_scale(size), at))
+
+func bake():
+	for color in batches:
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(color)
+		mat.roughness = .68
+		match color:
+			GLASS:
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.albedo_color.a = .19
+				mat.roughness = .12
+			BRONZE:
+				mat.metallic = .58
+				mat.roughness = .34
+			LAMP:
+				mat.emission_enabled = true
+				mat.emission = Color(LAMP)
+				mat.emission_energy_multiplier = 2.2
+			FLOOR:
+				mat.albedo_texture = preload("res://art/surfaces/granite_tile_diff_1k.jpg")
+				mat.uv1_triplanar = true
+				mat.uv1_world_triplanar = true
+				mat.uv1_scale = Vector3.ONE * .32
+				mat.roughness = .42
+		var mm = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = BoxMesh.new()
+		mm.mesh.material = mat
+		mm.instance_count = batches[color].size()
+		for i in mm.instance_count: mm.set_instance_transform(i, batches[color][i])
+		var node = MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.visibility_range_end = 320
+		if color == GLASS: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	batches.clear()
+
+func lettering(text, x, y, z, scale_m, color=BONE):
+	var label = Label3D.new()
+	label.font = typeface
+	label.font_size = 96
+	label.outline_size = 0
+	label.text = text
+	label.modulate = Color(color)
+	label.pixel_size = scale_m/96.
+	label.position = Vector3(x,y,z)
+	label.visibility_range_end = 88
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(label)
+
+func build_room():
+	# The collision plane meets the existing lawn at zero elevation.
+	box(0,-.085,0,22.4,.2,14.4,FLOOR)
+	collision(Vector3(0,-.1,0),Vector3(22.4,.2,14.4))
+	box(0,2.55,-7,22,.3+4.8,.28,INK,true)
+	box(0,5.2,0,23.6,.32,15.8,INK,true)
+	box(0,5.,0,22,.09,14,HONEY)
+	for i in range(-20,21):
+		box(.53*i,4.91,0,.095,.17,13.9,"87512e")
+	for side in [-1,1]:
+		box(11*side,2.5,0,.26,5,14,BONE,true)
+		box(10.8*side,.23,0,.18,.42,14,INK)
+		for j in range(-6,7):
+			box(10.82*side,2.55,j,.12,5,.075,HONEY)
+		for x in [1.45,9.9]:
+			box(x*side,.019,0,.045,.008,13.92,BRONZE)
+		for x in [2.,6.,9.]:
+			box(x*side,4.78,0,.16,.1,12.6,INK)
+			box(x*side,4.72,0,.1,.03,12.48,LAMP)
+	for x in [-6,0,6]:
+		var light = OmniLight3D.new()
+		light.position = Vector3(x,3.95,0)
+		light.light_color = Color("ffe1b7")
+		light.light_energy = 1.4
+		light.omni_range = 7.3
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 35
+		add_child(light)
+
+func build_front():
+	box(0,4.16,7,22.3,1.78,.35,INK,true)
+	box(0,5.2,7.98,23.6,.32,.36,BRONZE)
+	box(0,3.29,7.24,22.5,.075,.55,LAMP)
+	lettering("风 途    /    旅 行 设 计 展",0,4.36,7.21,.59)
+	lettering("P A S S A G E      •      D E S I G N    G A L L E R Y",0,3.73,7.21,.18, LAMP)
+	for s in [-1,1]:
+		box(s*6.5,1.65,7,9,3.3,.07,GLASS,true)
+		for j in 6:
+			box(s*(2+1.8*j),1.65,7,.13,3.3,.19,INK)
+		for y in [.14,1.07,3.2]:
+			box(s*6.5,y,7,9,.085,.15,INK)
+		for j in 11:
+			box(s*(8.1+.28*j),2.52,7.37,.145,5.04,.52,HONEY)
+		# Fixed open glazed doors with brass pulls.
+		box(s*1.98,1.6,8,.065,3.2,2,GLASS,true)
+		for y in [.12,3.12]:
+			box(s*1.98,y,8,.135,.16,2.1,INK)
+		box(s*1.98,1.6,9,.135,3.2,.13,INK)
+		box(s*1.83,1.35,8.76,.052,.9,.052,BRONZE)
+		for y in [.92,1.78]: box(s*1.9,y,8.76,.16,.05,.05,BRONZE)
+		box(s*2.8,1.6,9.34,.17,3.2,.17,BRONZE,true)
+	box(0,3.22,8.52,6.25,.16,3.02,INK)
+	box(0,3.11,9.91,6.12,.05,.064,LAMP)
+	box(0,-.058,10,6.3,.14,6,FLOOR)
+	box(0,-.059,28,3.6,.14,30,FLOOR)
+	for i in range(14,44,2):
+		box(0,.013,i,3.6,.003,.026,INK)
+
+func furnish():
+	# Reading alcove, lined with oak shelves and cloth-bound books.
+	lettering("风 途     /     P A S S A G E",0,3.48,-6.82,.56)
+	lettering("从 路 面 到 云 端",0,2.69,-6.82,.27,LAMP)
+	for s in [-1,1]:
+		var x = 3.22*s
+		box(x,1.46,-6.48,1.84,2.92,.48,"704332",true)
+		for j in 5:
+			var y = j*.51+.24
+			box(x,y,-6.22,1.84,.064,.41,HONEY)
+			for k in 15:
+				var h = .26+.065*(1+sin(k*1.7+j))
+				box(x-.75+k*.103,y+h*.5+.032,-6.11,.092,h,.21,[INK,RED,BONE,"617c74",HONEY][(k*3+j)%5])
+		for y in [.12,.32]:
+			box(1.04*s,y,-4.89,.16,.24,.65,INK)
+		box(5.8*s,.09,.28,7.45,.17,6.98,INK,true)
+		box(5.8*s,.178,.28,7.37,.024,6.9,BRONZE)
+		box(5.8*s,.202,.28,7.28,.032,6.81,"e0d4bc")
+	box(0,.48,-4.89,2.86,.14,.73,HONEY,true)
+	box(0,.275,-4.89,2.56,.44,.58,INK,true)
+	box(0,.81,-5.19,2.86,.57,.13,HONEY,true)
