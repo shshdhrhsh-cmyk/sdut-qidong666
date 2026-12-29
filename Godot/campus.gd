@@ -1177,7 +1177,8 @@ func _ready():
 	deck.setup(self)
 	add_child(passage)
 	add_child(terrace)
-	terrace.dense.visible=not reduced
+	terrace.quality(reduced)
+	passage.quality(reduced)
 	if not qa:
 		select_role(deck.preferred_role)
 		message("F1  角色选择     ·     ~  快速换人     ·     F6  折叠状态栏")
@@ -3755,7 +3756,8 @@ func low_detail():
 	reduced=not reduced
 	grove.reduce_detail(reduced)
 	meadow.quality(reduced)
-	terrace.dense.visible=not reduced
+	terrace.quality(reduced)
+	passage.quality(reduced)
 	for shrub in garden_mats:shrub.set_shader_parameter("economy",reduced)
 	for entry in rounded_scenery:
 		entry[0].mesh=entry[1][1 if reduced else 0]

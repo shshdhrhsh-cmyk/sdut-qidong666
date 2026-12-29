@@ -42,6 +42,13 @@ func run():
 		press(KEY_C,false)
 		await process_frame
 		check(g.terrace.dense.visible != g.reduced, "Border quality switch")
+		check(g.terrace.foliage.multimesh.mesh == g.terrace.leaf_lods[int(g.reduced)], "Leaf detail")
+		check(g.terrace.blooms.multimesh.mesh == g.terrace.flower_lods[int(g.reduced)], "Flower detail")
+		check(g.passage.compact.visible == g.reduced, "Compact props")
+		for node in g.passage.detail_nodes:
+			check(node.visible != g.reduced, "Exclusive prop batches")
+		for item in g.passage.short_range:
+			check(item[0].visibility_range_end == (item[1] if g.reduced else item[2]), "Detail distance")
 		check(g.reduced == (not initial if i==0 else initial), "Quality key")
 	await move(KEY_W,83)
 	await move(KEY_D,683)

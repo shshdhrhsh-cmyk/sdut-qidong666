@@ -52,6 +52,7 @@ func studio():
 	g = {}
 	g.passage = preload("res://gallery/pavilion.gd").new()
 	root.add_child(g.passage)
+	g.passage.quality(OS.get_cmdline_user_args().has("smooth"))
 	g.cam = Camera3D.new()
 	root.add_child(g.cam)
 	var env=Environment.new()

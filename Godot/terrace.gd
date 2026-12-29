@@ -8,6 +8,9 @@ var foliage = MultiMeshInstance3D.new()
 var dense = MultiMeshInstance3D.new()
 var rng = RandomNumberGenerator.new()
 
+var leaf_lods = []
+var flower_lods = []
+
 func _ready():
 	rng.seed = 7162
 	for mat in [leaf,flower]:
@@ -26,8 +29,16 @@ func _ready():
 				plant(rows,Vector3(x+side*4.86,.682,14.3+(i-12.5)*.206),i)
 	setup(foliage,rows[0],rosette(false),65)
 	setup(blooms,rows[1],rosette(true),55)
-	setup(dense,rows[2],rosette(false),28)
+	setup(dense,rows[2],foliage.multimesh.mesh,28)
+	leaf_lods = [foliage.multimesh.mesh,rosette(false,true)]
+	flower_lods = [blooms.multimesh.mesh,rosette(true,true)]
 	update(1,false)
+
+func quality(low):
+	if leaf_lods.is_empty(): return
+	dense.visible = not low
+	foliage.multimesh.mesh = leaf_lods[int(low)]
+	blooms.multimesh.mesh = flower_lods[int(low)]
 
 func plant(rows,pos,i):
 	var h = .87+.22*sin(i*.71)+rng.randf_range(-.12,.12)
@@ -59,20 +70,22 @@ func triangle(st,a,b,c,color):
 	st.set_normal((Vector3.UP+c).normalized())
 	for v in [a,b,c]: st.add_vertex(v)
 
-func rosette(petal):
+func rosette(petal,low=false):
 	var st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in (4 if petal else 15):
+	var leaves = 10 if low else 15
+	var petals = 4 if low else 6
+	for j in (4 if petal else leaves):
 		var dir = Vector3.RIGHT.rotated(Vector3.UP,j*2.4)
 		var side = dir.cross(Vector3.UP)*.053
 		if petal:
 			var tip = dir*.092+Vector3.UP*(.28+j*.048)
 			triangle(st,Vector3.ZERO,side*.15,tip,Color("47632f"))
-			for k in 6:
-				var axis = dir.rotated(Vector3.UP,TAU*k/6.)
+			for k in petals:
+				var axis = dir.rotated(Vector3.UP,TAU*k/float(petals))
 				var normal = axis.cross(Vector3.UP)
 				var rim = tip+axis*.06+Vector3.UP*.016
-				triangle(st,tip,rim+normal*.034,rim-normal*.034,Color.WHITE)
+				triangle(st,tip,rim+normal*(.046 if low else .034),rim-normal*(.046 if low else .034),Color.WHITE)
 			triangle(st,tip+side*.36,tip-side*.36,tip+Vector3.UP*.037,Color("a24413"))
 		else:
 			var center = dir*.095+Vector3.UP*(.13+(j%5)*.03)

@@ -12,6 +12,9 @@ const RED = "be4836"
 var borders = preload("res://gallery/borders.gd").new()
 var shell = StaticBody3D.new()
 var batches = {}
+var detail_nodes = []
+var short_range = []
+var compact = MultiMeshInstance3D.new()
 var typeface = SystemFont.new()
 
 func _ready():
@@ -46,7 +49,17 @@ func box(x, y, z, w, h, d, color, solid=false):
 	if not batches.has(color): batches[color] = []
 	batches[color].append(Transform3D(Basis.from_scale(size), at))
 
+func quality(low):
+	if not is_node_ready(): return
+	compact.visible = low
+	for node in detail_nodes: node.visible = not low
+	for item in short_range:
+		item[0].visibility_range_end = item[1] if low else item[2]
+
 func bake():
+	# Flat, matte props share one material and per-instance colour in smooth mode.
+	var entries = []
+
 	for color in batches:
 		var mat = StandardMaterial3D.new()
 		mat.albedo_color = Color(color)
@@ -88,6 +101,29 @@ func bake():
 		node.visibility_range_end = 320
 		if color == GLASS: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+		if color == GLASS:
+			short_range.append([node,62.,320.])
+		elif color not in [INK,BONE,FLOOR,HONEY,LAMP,BRONZE]:
+			detail_nodes.append(node)
+			for tr in batches[color]: entries.append([tr,mat.albedo_color])
+	var batch = MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.use_colors = true
+	batch.mesh = BoxMesh.new()
+	var plain = StandardMaterial3D.new()
+	plain.vertex_color_use_as_albedo = true
+	plain.vertex_color_is_srgb = true
+	plain.roughness = .68
+	batch.mesh.material = plain
+	batch.instance_count = entries.size()
+	for i in entries.size():
+		batch.set_instance_transform(i,entries[i][0])
+		batch.set_instance_color(i,entries[i][1])
+	compact.multimesh = batch
+	compact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	compact.visibility_range_end = 55
+	compact.hide()
+	add_child(compact)
 	batches.clear()
 
 func lettering(text, x, y, z, scale_m, color=BONE):
@@ -102,6 +138,7 @@ func lettering(text, x, y, z, scale_m, color=BONE):
 	label.visibility_range_end = 88
 	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(label)
+	if scale_m < .35: short_range.append([label,36.,88.])
 
 func build_room():
 	# The collision plane meets the existing lawn at zero elevation.
@@ -233,6 +270,7 @@ func contact(parent,x,z,w,d,opacity):
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shadow.visibility_range_end = 42
 	parent.add_child(shadow)
+	short_range.append([shadow,23.,42.])
 
 func approach():
 	add_child(borders)
