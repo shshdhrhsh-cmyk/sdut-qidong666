@@ -1,12 +1,18 @@
 # 风途 · 旅行设计展
 
-![从敞开的门看向左右展台](hall.png)
+![步道与展厅入口](passage.png)
 
 ## 怎么到达
 
 用 Godot 4.8 stable 打开 `Godot/project.godot`，完成导入后按 F5。在普通漫步状态按数字 **1**，保持落点的默认朝向和步速。按住 **W** 约 1.4 秒，接着按住 **D** 向右走，看到黄花、灯柱和铺石路后沿步道走约 11 秒。也可以转动视角对准展厅，再顺着路走进去。使用 **V** 切换第一人称看细节，**P** 定格拍照。沿中央通道原路离开。
 
 入口是固定敞开的双扇玻璃门。室内与草坪在同一个场景内，跨过门槛无需互动或加载。左边是「云雀」双座观光机，右边是「海岸」敞篷旅行车。穿过展台之间的走道，可以看到木格栅顶、藏书架和长凳。门、展牌和家具作为静态陈设，不能开合、驾驶或坐下。展厅为虚构设计，未按真实建筑内部取样。
+
+![从敞开的门看向左右展台](hall.png)
+
+| 云雀 · 双座观光机 | 海岸 · 敞篷旅行车 |
+| --- | --- |
+| [![云雀](flight.png)](flight.png) | [![海岸](tourer.png)](tourer.png) |
 
 ## 文件与编辑
 
@@ -35,6 +41,8 @@ godot --headless --path Godot --fixed-fps 60 -s ../tools/passage_walk.gd
 godot --path Godot --rendering-method gl_compatibility --disable-render-loop --fixed-fps 60 -s ../tools/passage_keys.gd
 godot --path Godot --resolution 960x600 -s ../tools/passage_views.gd -- /tmp/views
 ```
+
+已将 GitHub 生成的 `1c324f3` 源码 ZIP 解压至新目录，完成首次导入、主场景启动、动作采样和展厅步行检查。四张图均从主场景截取。软件渲染时门前、厅内、汽车和飞机视角分别记录到 371、402、288 和 374 次绘制调用，包含周围场景。各视角只作单次取景检查。
 
 在同一台 Linux 云主机上使用 Blender 4.3.2 和 Godot 4.8 stable（6b1d9928d）复核。
 
