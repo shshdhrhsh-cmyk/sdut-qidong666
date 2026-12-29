@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>稷下漫步 · 画面比对</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0b2024;color:#ebe4d5;font:16px/1.5 system-ui,"Microsoft Yahei",sans-serif;margin:0;padding:3vh 4vw}
+main{max-width:1040px;margin:auto}
+header,nav,footer{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font:600 clamp(21px,4vw,32px) serif;letter-spacing:.08em;margin:0}
+small{color:#95b8b5;letter-spacing:.11em}
+nav{margin:1.1rem 0}
+button{border:1px solid #59797c;color:inherit;background:transparent;border-radius:4px;cursor:pointer;font:inherit;padding:.34em .8em}
+button[aria-pressed=true]{background:#f5c277;border-color:#f5c277;color:#142831}
+figure{--split:50%;position:relative;margin:0;aspect-ratio:1.6;overflow:hidden;background:#213a3e}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.rule{position:absolute;top:0;height:100%;width:2px;background:#ffe0ae;left:var(--split);pointer-events:none}
+.rule::after{position:absolute;top:50%;transform:translate(-50%,-50%);content:"↔";font-size:21px;line-height:40px;text-align:center;width:40px;border-radius:50%;background:#ffe0ae;color:#162d34}
+span{position:absolute;top:12px;padding:4px 12px;border-radius:3px;background:#071c22df;color:white;font-size:14px}
+span:first-of-type{left:12px}span:last-of-type{right:12px}
+input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #f5c277;outline-offset:4px}
+footer{justify-content:space-between;margin-top:14px;font-size:.9rem}
+p{color:#99babb;font-size:.91rem}
+@media(max-width:640px){button{font-size:14px}nav{gap:6px}.rule::after{width:28px;line-height:28px;font-size:17px}}
+</style>
+<main>
+<header><h1>稷下漫步 · 画面比对</h1><small>GODOT 4.8　 /　 风途</small></header>
+<nav aria-label="选择机位"></nav>
+<figure>
+<img id="right" alt="改进后"><img id="left" alt="改进前"><div class="rule"></div>
+<span>改进前</span><span>改进后</span>
+<input type="range" min="0" max="100" value="50" aria-label="左右移动分隔线">
+</figure>
+<footer><strong aria-live="polite"></strong><button id="reset">居中</button></footer>
+<p id="note"></p>
+<p>可拖动照片或使用左右方向键。Home 显示完整新版，End 显示完整旧版。</p>
+</main>
+<script>
+const views=[
+ ['court-fine','外墙 · 精细','石材色温、玻璃反光与窗格层次'],
+ ['court-smooth','外墙 · 流畅','观察窗格阴影和较远处的石材分缝'],
+ ['garden-fine','花坛 · 精细','近处的花叶、石边收口、木条座板和铺地接触阴影'],
+ ['garden-smooth','花坛 · 流畅','保留外沿花带，关闭内层补植'],
+ ['reading','阅读角','软垫长凳、书脊、木纹、吊灯和日落装饰画'],
+ ['door','入口','固定开门、黄铜扣件、灯罩和玻璃标记'],
+ ['tourer','海岸','挡风玻璃、前灯、座椅滚边、胎纹与轮毂紧固件'],
+ ['flight','云雀','座舱透明度、机身接缝、铆钉和轮胎']
+]
+const select=s=>document.querySelector(s)
+const range=select('input')
+function split(){select('figure').style.setProperty('--split',range.value+'%')}
+range.oninput=split
+select('#reset').onclick=()=>{range.value=50;split();range.focus()}
+views.forEach(([name,label,caption],index)=>{
+ const button=document.createElement('button')
+ button.textContent=label
+ select('nav').append(button)
+ button.onclick=()=>{
+  for(const b of select('nav').children)b.setAttribute('aria-pressed',b===button)
+  select('#left').src=name+'-before.png'
+  select('#right').src=name+'-after.png'
+  select('strong').textContent=caption
+  select('#note').textContent=index<4?'主场景 · Forward+ · 960 × 600 · 同一时刻与机位':'独立布光 · OpenGL · '+(index<6?'960 × 600':'1280 × 800')+' · 同一机位'
+ }
+})
+select('nav').firstChild.click()
+</script>
+</html>

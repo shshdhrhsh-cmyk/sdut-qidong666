@@ -1,5 +1,7 @@
 # 风途 · 旅行设计展
 
+[查看八组同机位对比和复测报告](compare/README.md) · 解压后打开 `docs/passage/compare/index.html` 可以拖动分隔线。
+
 ![步道与展厅入口](passage.png)
 
 ## 怎么到达
@@ -20,15 +22,16 @@
 | --- | --- |
 | [pavilion.gd](../../Godot/gallery/pavilion.gd) | 在运行时从局部坐标生成墙、门、地面、灯、书架、展台和独立碰撞体。常用尺寸以米为单位，局部 +Z 朝向入口。 |
 | [borders.gd](../../Godot/gallery/borders.gd) | 用固定随机种子的花叶网格和低土丘装饰步道。随四季、雪天换色。 |
-| [Passage.blend](../../rigged/gallery/Passage.blend) | 可编辑源模型。两个集合分别有 221 和 132 个网格部件，工作台上左右错开 3 米。 |
-| [Skylark.glb](../../Godot/gallery/Skylark.glb) | 观光机，63,784 个三角形，10 个材质。 |
-| [Tourer.glb](../../Godot/gallery/Tourer.glb) | 敞篷车，90,428 个三角形，11 个材质。 |
+| [Passage.blend](../../rigged/gallery/Passage.blend) | 可编辑源模型。两个集合分别有 310 和 396 个网格部件，工作台上左右错开 3 米。 |
+| [Skylark.glb](../../Godot/gallery/Skylark.glb) | 观光机，61,864 个三角形，12 个材质。 |
+| [Tourer.glb](../../Godot/gallery/Tourer.glb) | 敞篷车，77,976 个三角形，12 个材质。 |
 | [build_exhibits.py](../../tools/build_exhibits.py) | 从零生成零件、保存分件工程，再把每件展品移回原点、应用修改器并合并为一个静态网格导出。 |
 
-展品使用原创几何和纯色材质。展厅地面复用本仓库的花岗岩贴图，来源见[材质记录](../../材质来源.md)。没有添加外部音乐或角色模型。重建命令会覆盖源文件与 GLB，手工修改前请先另存副本。直接从 Blender 编辑时，导出前把车整体沿 X 平移 −3 米，把飞机整体沿 X 平移 +3 米，分别只导出选中的网格。
+展品使用原创几何和纯色材质。展厅有程序化木纹、带扶手的软垫长凳、吊灯与书架。地面复用本仓库的花岗岩颜色和法线贴图，来源见[材质记录](../../材质来源.md)。没有添加外部音乐或角色模型。重建命令会覆盖源文件与 GLB，手工修改前请先另存副本。直接从 Blender 编辑时，导出前把车整体沿 X 平移 −3 米，把飞机整体沿 X 平移 +3 米，分别只导出选中的网格。
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P tools/build_exhibits.py
+blender -b --factory-startup --disable-autoexec rigged/gallery/Passage.blend --python-exit-code 1 -P tools/gallery_check.py
 godot --headless --path Godot --import
 ```
 
@@ -42,12 +45,10 @@ godot --path Godot --rendering-method gl_compatibility --disable-render-loop --f
 godot --path Godot --resolution 960x600 -s ../tools/passage_views.gd -- /tmp/views
 ```
 
-已将 GitHub 生成的 `1c324f3` 源码 ZIP 解压至新目录，完成首次导入、主场景启动、动作采样和展厅步行检查。四张图均从主场景截取。软件渲染时门前、厅内、汽车和飞机视角分别记录到 371、402、288 和 374 次绘制调用，包含周围场景。各视角只作单次取景检查。
-
 在同一台 Linux 云主机上使用 Blender 4.3.2 和 Godot 4.8 stable（6b1d9928d）复核。
 
 - 无界面测试用主场景的角色碰撞体进出，检查展台、座椅、门口、室内避雨与室外恢复。种植总数仍为 12,574 棵树。
-- X11 键盘测试从项目设置的主场景启动，发送 1、W、D、A，使用默认角色走到中央过道，再走回室外。检查四季切换和雪天遮蔽。测试关闭绘制，使用固定逻辑帧率。
+- X11 键盘测试从项目设置的主场景启动，发送 1、W、D、A，使用默认角色走到中央过道，再走回室外。检查画质切换、四季花叶显示和雪天遮蔽。测试关闭绘制，使用固定逻辑帧率。
 - 实机取景用 Forward+、Mesa llvmpipe 软件 Vulkan、流畅模式、960 × 600。为局部预览将相机远端设为 45 米，阴影距离设为 35 米，仅对截图脚本生效。末尾追加 `outside` 只拍外景，追加 `studio` 在单独布光的空场景拍三张室内近景。
 
 没有在 Windows 独立包或硬件显卡上实测帧率。玻璃采用简化材质。遮雨按角色或拍照相机所在区域切换整组粒子，室内向外看也可能看不到雨雪。花带与土丘是景观装饰，不改变地面行走高度。

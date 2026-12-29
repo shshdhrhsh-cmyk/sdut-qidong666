@@ -6,6 +6,8 @@
 
 [风途 · 旅行设计展](docs/passage/README.md) 是一座虚构的步入式展厅。按 **1** 后保持默认朝向，按 **W** 约 1.4 秒，再按 **D** 向右走约 11 秒。沿花带步道直接进门，参观「云雀」双座观光机和「海岸」敞篷车。两件静态展品附 [Blender 分件工程](rigged/gallery/Passage.blend)。
 
+[画面更新与八组同机位对照](docs/passage/compare/README.md) 涵盖展品、阅读角、门窗及图书馆前庭。解压后用浏览器打开 `docs/passage/compare/index.html`，可离线拖动比较。
+
 ![风途展厅](docs/passage/hall.png)
 
 [通用动作样模](rigged/study/README.md) 提供站立、挥手、步行、跑步、跳跃与下落，放在游戏资源目录外。当前仍有三位可选角色，未加入丛雨。
