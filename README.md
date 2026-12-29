@@ -8,6 +8,8 @@
 
 [画面更新与八组同机位对照](docs/passage/compare/README.md) 涵盖展品、阅读角、门窗及图书馆前庭。解压后用浏览器打开 `docs/passage/compare/index.html`，可离线拖动比较。
 
+[流畅模式复测与画质限制](docs/passage/performance/README.md) 记录前庭两档画质和展厅单独取景时的开销。按 **C** 切换画质。
+
 ![风途展厅](docs/passage/hall.png)
 
 [通用动作样模](rigged/study/README.md) 提供站立、挥手、步行、跑步、跳跃与下落，放在游戏资源目录外。当前仍有三位可选角色，未加入丛雨。

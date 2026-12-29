@@ -8,6 +8,8 @@
 - [前庭和展厅对照](docs/passage/compare/README.md)记录两个画质档及实测开销。花坛几何在 campus.gd 的 forecourt，补植在 terrace.gd，局部接触阴影和窗面颜色在 finish.gdshader。若移动花坛，需同时调整着色器和补植位置。
 - 普通角色步行回归可运行 tools/passage_walk.gd 和 tools/passage_keys.gd。没有新增角色、武器、载具控制或校内建筑内部资料。
 
+[流畅模式复测](docs/passage/performance/README.md) 对应代码提交 `d5f46b0`。展厅的 quality 方法会切换合并批次，花坛的 quality 方法会切换花叶网格。测试须检查切回精细模式后的恢复。
+
 ## 原版基线
 
 原版见 [campus/v2.1-atri](https://github.com/shshdhrhsh-cmyk/sdut-qidong666/tree/campus/v2.1-atri)。该版本由 V1.7 延续开发，包含 V2.0 校园升级和 V2.1 亚托莉。建议后续改动另开分支，方便比对。
